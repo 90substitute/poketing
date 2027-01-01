@@ -1,5 +1,5 @@
 import type { MatchAnalysisResult } from '../types/poketing';
-import {pixelateArtworkTo64} from '../components/Pixel';
+import {pixelateArtworkTo64} from './pixelate';
 
 export async function resultPng(result:MatchAnalysisResult){
  const {species,syncRate}=result.topMatch;

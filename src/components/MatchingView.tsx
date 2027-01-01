@@ -30,7 +30,7 @@ export function MatchingView({myProfile,userId,onEditProfile,onRetestPokemon,onV
    sync();
    document.addEventListener('visibilitychange',sync);
    const timer=setInterval(sync,15000);
-   return ()=>{epoch.current++;clearInterval(timer);document.removeEventListener('visibilitychange',sync)};
+   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',sync)};
  },[]);
  async function run(action:()=>Promise<void>){
    if(busy)return;
