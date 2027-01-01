@@ -1,5 +1,4 @@
 export type Gender = 'male' | 'female' | 'other';
-export type SeekingGender = 'male' | 'female' | 'all';
 export type HeightTier = 0 | 1 | 2;
 export type SilhouetteType = 0 | 1 | 2 | 3 | 4;
 export type SubCluster = 'cute' | 'chic' | 'sharp' | 'warm';
@@ -7,7 +6,6 @@ export type FaceShape = 'round' | 'oval' | 'vline' | 'angular' | 'long';
 export type EyeType = 'puppy' | 'cat' | 'sharp' | 'gentle';
 export type MouthVibe = 'cute' | 'neutral' | 'wide';
 export type PhysiqueBucketKey = `h${HeightTier}_s${SilhouetteType}`;
-export type ContactType = 'instagram';
 
 export type FeatureVector8 = [
   number,
@@ -116,11 +114,6 @@ export interface ScoredPokemon {
   syncRate: number;
 }
 
-export interface CompatibleRecommendation {
-  species: PokemonSpecies;
-  reason: string;
-  chemistryLabel: string;
-}
 
 export interface RadarAxis {
   key: string;
@@ -144,11 +137,9 @@ export interface MatchAnalysisResult {
   zVector: FeatureVector10;
   impressionSummary: FaceImpressionSummary;
   topMatch: ScoredPokemon;
-  subCharms: ScoredPokemon[];
-  compatiblePokemon: CompatibleRecommendation[];
+  compatiblePokemon: PokemonSpecies[];
   allRanked64: ScoredPokemon[];
   radarAxes: RadarAxis[];
-  rationaleSentences: [string, string];
   topReasonAxes: Array<{
     axisIndex: number;
     key: string;
@@ -158,63 +149,4 @@ export interface MatchAnalysisResult {
   }>;
   photoCount: number;
   qualityReports: FacePhotoQuality[];
-  isDemoVector: boolean;
-}
-
-export interface DatingProfile {
-  is_active?: boolean;
-  id: string;
-  nickname: string;
-  gender: Gender;
-  seeking_gender: SeekingGender;
-  age: number;
-  region: string;
-  bio: string;
-  height_cm: number;
-  height_tier: HeightTier;
-  silhouette_type: SilhouetteType;
-  physique_bucket: PhysiqueBucketKey;
-  pokemon_id: number;
-  pokemon_name: string;
-  pokemon_sync_rate: number;
-  sub_cluster: SubCluster;
-  feature_vector: number[] | null;
-  preferred_height_tiers: HeightTier[];
-  preferred_silhouettes: SilhouetteType[];
-  preferred_subclusters: SubCluster[];
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface PrivateContact {
-  contact_type: ContactType;
-  contact_value: string;
-}
-
-export interface RecommendedMatch {
-  profile: Pick<DatingProfile,'id'|'nickname'|'age'|'region'|'bio'|'physique_bucket'|'pokemon_id'|'pokemon_name'>;
-  match_score: number;
-}
-
-export interface MutualMatch {
-  profile: Pick<DatingProfile,'id'|'nickname'|'age'|'region'|'bio'|'physique_bucket'|'pokemon_id'|'pokemon_name'>;
-  contact_type: ContactType;
-  contact_value: string;
-  match_score: number;
-  matched_at: string;
-}
-
-export interface ProfileRegistrationInput {
-  height_cm: number;
-  nickname: string;
-  gender: Gender;
-  seeking_gender: SeekingGender;
-  age: number;
-  region: string;
-  bio: string;
-  preferred_height_tiers: HeightTier[];
-  preferred_silhouettes: SilhouetteType[];
-  preferred_subclusters: SubCluster[];
-  contact_type: ContactType;
-  contact_value: string;
 }

@@ -1,12 +1,9 @@
 import {
   getBucketSpecies,
-  HEIGHT_TIER_META,
   ROSTER,
-  SILHOUETTE_META,
-  SUBCLUSTER_META,
 } from '../data/roster';
 import type {
-  CompatibleRecommendation,
+  PokemonSpecies,
   EyeType,
   FaceImpressionSummary,
   FacePhotoQuality,
@@ -172,11 +169,10 @@ function buildRadarAxes(z: FeatureVector10): RadarAxis[] {
   ];
 }
 
-function buildRationale(
+function pickReasonAxes(
   z: FeatureVector10,
   topMatch: ScoredPokemon
 ): {
-  sentences: [string, string];
   topReasonAxes: MatchAnalysisResult['topReasonAxes'];
 } {
   const p = topMatch.species.prototype;
@@ -211,15 +207,7 @@ function buildRationale(
   const first = picked[0];
   const second = picked[1];
 
-  const phrase1 = first.zValue >= 0 ? first.meta.positivePhrase : first.meta.negativePhrase;
-  const phrase2 = second.zValue >= 0 ? second.meta.positivePhrase : second.meta.negativePhrase;
-  const clusterLabel = SUBCLUSTER_META[topMatch.species.subCluster].label;
-
-  const sentence1 = `${phrase1}과 ${phrase2}이 조화를 이루며 ${topMatch.species.koName} 특유의 ${clusterLabel} 실루엣과 ${topMatch.syncRate}% 싱크로를 보입니다.`;
-  const sentence2 = `${topMatch.species.tagline} — 소개팅 첫 만남에서도 자연스럽게 기억에 남는 매력 포인트가 뚜렷합니다.`;
-
   return {
-    sentences: [sentence1, sentence2],
     topReasonAxes: [
       {
         axisIndex: first.axisIndex,
@@ -239,136 +227,37 @@ function buildRationale(
   };
 }
 
-function selectCompatiblePokemon(
-  physique: PhysiqueResult,
-  topMatch: ScoredPokemon
-): CompatibleRecommendation[] {
-  const clusterCompatibility: Record<
-    SubCluster,
-    Array<{ targetCluster: SubCluster; chemistryLabel: string; reason: string }>
-  > = {
-    cute: [
-      {
-        targetCluster: 'warm',
-        chemistryLabel: '힐링·안정 케미',
-        reason: '밝은 멍뭉미를 포근하게 받아주는 든든한 리액션 조합',
-      },
-      {
-        targetCluster: 'sharp',
-        chemistryLabel: '설레는 반전 케미',
-        reason: '귀여운 에너지와 샤프한 카리스마의 드라마틱한 갭모에',
-      },
-      {
-        targetCluster: 'chic',
-        chemistryLabel: '강아지 × 고양이 케미',
-        reason: '도도한 매력까지 웃게 만드는 클래식한 설렘 조합',
-      },
-    ],
-    chic: [
-      {
-        targetCluster: 'warm',
-        chemistryLabel: '온도차 설렘 케미',
-        reason: '시크한 아우라를 부드럽게 녹여주는 따뜻한 배려 조합',
-      },
-      {
-        targetCluster: 'cute',
-        chemistryLabel: '고양이 × 강아지 케미',
-        reason: '쿨한 매력을 직진 애정으로 무장해제시키는 인기 조합',
-      },
-      {
-        targetCluster: 'sharp',
-        chemistryLabel: '비주얼 시너지 케미',
-        reason: '함께 서기만 해도 분위기가 완성되는 세련된 커플 무드',
-      },
-    ],
-    sharp: [
-      {
-        targetCluster: 'cute',
-        chemistryLabel: '반전 힐링 케미',
-        reason: '강렬한 카리스마에 밝은 온기를 더해주는 균형 조합',
-      },
-      {
-        targetCluster: 'chic',
-        chemistryLabel: '하이텐션 쿨 케미',
-        reason: '서로의 취향과 센스를 단번에 알아보는 감각파 조합',
-      },
-      {
-        targetCluster: 'warm',
-        chemistryLabel: '신뢰·포근 케미',
-        reason: '긴장을 풀어주고 깊은 대화가 이어지는 편안한 조합',
-      },
-    ],
-    warm: [
-      {
-        targetCluster: 'chic',
-        chemistryLabel: '포근 × 시크 케미',
-        reason: '도도한 상대의 마음을 가장 빨리 여는 다정한 매력 조합',
-      },
-      {
-        targetCluster: 'cute',
-        chemistryLabel: '웃음 만발 케미',
-        reason: '첫 만남부터 어색함 없이 티키타카가 터지는 유쾌한 조합',
-      },
-      {
-        targetCluster: 'sharp',
-        chemistryLabel: '든든·샤프 밸런스',
-        reason: '포근한 안정감과 또렷한 추진력이 서로를 채워주는 조합',
-      },
-    ],
-  };
+// Only public share fields may affect this list. Preserve the three original
+// pairings and round out the set with two different silhouettes.
+const clusters: Record<SubCluster, SubCluster[]> = {
+  cute: ['warm','sharp','chic','warm','sharp'],
+  chic: ['warm','cute','sharp','cute','warm'],
+  sharp: ['cute','chic','warm','cute','chic'],
+  warm: ['chic','cute','sharp','chic','cute'],
+};
+const heights: Record<HeightTier, HeightTier[]> = {
+  0: [2,1,1,0,2], 1: [2,0,1,2,0], 2: [0,1,2,1,0],
+};
+const silhouettes: Record<SilhouetteType, SilhouetteType[]> = {
+  0: [3,2,1,4,0], 1: [2,0,4,3,1], 2: [0,1,4,3,2],
+  3: [0,1,2,4,3], 4: [1,0,2,3,4],
+};
 
-  const complementaryHeights: Record<HeightTier, HeightTier[]> = {
-    0: [2, 1, 1],
-    1: [2, 0, 1],
-    2: [0, 1, 2],
-  };
-
-  const complementarySilhouettes: Record<SilhouetteType, SilhouetteType[]> = {
-    0: [3, 2, 1],
-    1: [2, 0, 4],
-    2: [0, 1, 4],
-    3: [0, 1, 2],
-    4: [1, 0, 2],
-  };
-
-  const plans = clusterCompatibility[topMatch.species.subCluster];
-  const targetHeights = complementaryHeights[physique.heightTier];
-  const targetSilhouettes = complementarySilhouettes[physique.silhouette];
-
-  const usedIds = new Set<number>([topMatch.species.id]);
-  const recommendations: CompatibleRecommendation[] = [];
-
-  for (let i = 0; i < 3; i++) {
-    const h = targetHeights[i];
-    const s = targetSilhouettes[i];
-    const bucketKey: PhysiqueBucketKey = `h${h}_s${s}`;
-    const pool = getBucketSpecies(bucketKey).filter(
-      (sp) => sp.subCluster === plans[i].targetCluster && !usedIds.has(sp.id)
-    );
-
-    const fallbackPool = getBucketSpecies(bucketKey).filter((sp) => !usedIds.has(sp.id));
-    const candidates = pool.length > 0 ? pool : fallbackPool;
-
-    const pickIdx = (topMatch.species.id * (i + 7) + physique.heightTier * 3) % candidates.length;
-    const chosen = candidates[pickIdx];
-    if (chosen) {
-      usedIds.add(chosen.id);
-      const targetPhysiqueText = `${HEIGHT_TIER_META[h].label} × ${SILHOUETTE_META[s].shortLabel}`;
-      recommendations.push({
-        species: chosen,
-        chemistryLabel: plans[i].chemistryLabel,
-        reason: `${targetPhysiqueText} · ${plans[i].reason}`,
-      });
-    }
-  }
-
-  return recommendations;
+export function selectCompatiblePokemon(species: PokemonSpecies, bucket: PhysiqueBucketKey) {
+  const height = Number(bucket[1]) as HeightTier;
+  const shape = Number(bucket[4]) as SilhouetteType;
+  const used = new Set([species.id]);
+  return clusters[species.subCluster].map((cluster, i) => {
+    const target: PhysiqueBucketKey = `h${heights[height][i]}_s${silhouettes[shape][i]}`;
+    const available = getBucketSpecies(target).filter(p => !used.has(p.id));
+    const matches = available.filter(p => p.subCluster === cluster);
+    const pool = matches.length ? matches : available;
+    const chosen = pool[(species.id * (i+7) + height*3) % pool.length];
+    used.add(chosen.id);
+    return chosen;
+  });
 }
 
-/**
- * Fast top-1 scoring inside a specific physique bucket (used by both main matcher
- * and ?debug=1 batch calibration distribution simulator).
- */
 export function scoreBucketForZ(
   bucketKey: PhysiqueBucketKey,
   z: FeatureVector10
@@ -426,7 +315,6 @@ export function matchPokemonInBucket(params: {
   rawFeatures: FeatureVector10;
   photoCount: number;
   qualityReports: FacePhotoQuality[];
-  isDemoVector?: boolean;
   overrideCalibrationAxes?: Record<CalibrationAxisKey, CalibrationAxisStat>;
 }): MatchAnalysisResult {
   const {
@@ -434,7 +322,6 @@ export function matchPokemonInBucket(params: {
     rawFeatures,
     photoCount,
     qualityReports,
-    isDemoVector = false,
     overrideCalibrationAxes,
   } = params;
 
@@ -442,11 +329,10 @@ export function matchPokemonInBucket(params: {
   const scored = scoreBucketForZ(physique.bucketKey, z);
 
   const topMatch = scored[0];
-  const subCharms = scored.slice(1, 3);
-  const compatiblePokemon = selectCompatiblePokemon(physique, topMatch);
+  const compatiblePokemon = selectCompatiblePokemon(topMatch.species, physique.bucketKey);
   const radarAxes = buildRadarAxes(z);
   const impressionSummary = classifyFaceImpression(z);
-  const { sentences, topReasonAxes } = buildRationale(z, topMatch);
+  const { topReasonAxes } = pickReasonAxes(z, topMatch);
 
   return {
     physique,
@@ -454,14 +340,11 @@ export function matchPokemonInBucket(params: {
     zVector: z,
     impressionSummary,
     topMatch,
-    subCharms,
     compatiblePokemon,
     allRanked64: scored,
     radarAxes,
-    rationaleSentences: sentences,
     topReasonAxes,
     photoCount,
     qualityReports,
-    isDemoVector,
   };
 }

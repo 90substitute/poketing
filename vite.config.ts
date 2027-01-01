@@ -8,7 +8,6 @@ export default defineConfig({
   build:{rollupOptions:{output:{
     manualChunks(id){
       if(id.includes('@mediapipe/tasks-vision'))return 'vision';
-      if(id.includes('@supabase/'))return 'supabase';
       if(id.includes('roster.generated.json'))return 'roster';
     },
   }}},

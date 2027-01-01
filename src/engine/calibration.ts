@@ -34,7 +34,7 @@ export interface AxisCalibrationMeta {
   unit: string;
   mu: number;
   sigma: number;
-  isSlider?: boolean;
+  isPersonalityAxis?: boolean;
   positivePhrase: string;
   negativePhrase: string;
   positiveTrait: string;
@@ -152,7 +152,7 @@ export const AXIS_CALIBRATION: readonly AxisCalibrationMeta[] = [
     unit: 'slider',
     mu: 0,
     sigma: 1,
-    isSlider: true,
+    isPersonalityAxis: true,
     positivePhrase: '도시적이고 세련된 쿨톤 첫인상',
     negativePhrase: '다가가기 편한 포근하고 따뜻한 첫인상',
     positiveTrait: '시크·쿨 무드',
@@ -165,7 +165,7 @@ export const AXIS_CALIBRATION: readonly AxisCalibrationMeta[] = [
     unit: 'slider',
     mu: 0,
     sigma: 1,
-    isSlider: true,
+    isPersonalityAxis: true,
     positivePhrase: '주변을 환하게 만드는 활발하고 유쾌한 에너지',
     negativePhrase: '깊이 있고 신비로운 차분한 분위기',
     positiveTrait: '활발·장난기',
@@ -200,7 +200,7 @@ export function standardizeFeatures(
     const standardized = (raw10[i] - stat.mu) / safeSigma;
     z[i] = clamp(standardized, -2.5, 2.5);
   }
-  // Slider axes (8: vibeTemp, 9: vibeEnergy) are centered in [-1.5, +1.5]
+  // MBTI axes (8: vibeTemp, 9: vibeEnergy) are centered in [-1.5, +1.5]
   z[8] = clamp(raw10[8], -2.5, 2.5);
   z[9] = clamp(raw10[9], -2.5, 2.5);
   return z as FeatureVector10;
@@ -265,19 +265,4 @@ export function computeTrimmedCalibrationStats(
   }
 
   return { axes, summaries };
-}
-
-/**
- * Generates a realistic raw 8D facial geometry vector for optional photo-free demo testing.
- */
-export function buildDemoRawFaceFeatures8(seed: number): FeatureVector8 {
-  const raw = new Array<number>(8);
-  let state = (seed ^ 0x9e3779b9) >>> 0;
-  for (let i = 0; i < 8; i++) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    const u = ((state >>> 8) / 16777216) * 2 - 1; // [-1, 1]
-    const { mu, sigma } = AXIS_CALIBRATION[i];
-    raw[i] = mu + u * 1.25 * sigma;
-  }
-  return raw as FeatureVector8;
 }

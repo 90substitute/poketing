@@ -1,3 +1,4 @@
+import { auditMbti } from '../engine/coverage';
 
 import { useRef, useState } from 'react';
 import { ALL_BUCKET_KEYS, ROSTER } from '../data/roster';
@@ -39,6 +40,7 @@ interface BatchCalibrationReport {
 }
 
 export function DebugPanel({ analysis }: DebugPanelProps) {
+  const [coverage, setCoverage] = useState<ReturnType<typeof auditMbti>>([]);
   const [isOpen, setIsOpen] = useState(true);
   const [tab, setTab] = useState<'vectors' | 'bucket64' | 'audit15' | 'batchCalib'>('audit15');
 
@@ -234,6 +236,16 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
 
       {isOpen && (
         <div className="p-4">
+          <details className="mb-3 text-xs">
+            <summary>MBTI × 15체격 커버리지</summary>
+            <p>각 체격의 원형 64개를 입력했을 때 1위로 나온 서로 다른 종 수입니다. 실제 이용자 분포와 다를 수 있습니다.</p>
+            <button onClick={()=>setCoverage(auditMbti('spec'))}>원안 계산</button>
+            <button onClick={()=>setCoverage(auditMbti('uniform'))}>균등안 계산</button>
+            {coverage.map(row=><details key={row.bucket}>
+              <summary>{row.bucket} · 전체 {row.active}/64종</summary>
+              <div className="grid grid-cols-2">{row.counts.map(c=><span key={c.type}>{c.type} {c.distinct}종</span>)}</div>
+            </details>)}
+          </details>
           {/* Tabs */}
           <div className="grid grid-cols-4 gap-1  bg-[#0F1118] p-1 text-[11px] font-bold">
             <button

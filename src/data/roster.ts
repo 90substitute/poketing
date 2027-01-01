@@ -116,16 +116,6 @@ export const POKEMON_TYPE_META: Record<string, { ko: string; bg: string; text: s
   fairy: { ko: '페어리', bg: '#FDECF2', text: '#B5406B' },
 };
 
-export const KOREAN_REGIONS = [
-  '서울',
-  '경기·인천',
-  '부산·경남',
-  '대구·경북',
-  '대전·세종·충청',
-  '광주·전라',
-  '강원',
-  '제주',
-] as const;
 
 export const ALL_BUCKET_KEYS: PhysiqueBucketKey[] = [
   'h0_s0',
