@@ -205,6 +205,7 @@ export interface MutualMatch {
 }
 
 export interface ProfileRegistrationInput {
+  height_cm: number;
   nickname: string;
   gender: Gender;
   seeking_gender: SeekingGender;

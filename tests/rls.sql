@@ -11,6 +11,21 @@ insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('0000000
 insert into profiles(id,nickname,gender,seeking_gender,age,region,height_cm,height_tier,silhouette_type,physique_bucket,pokemon_id,pokemon_name,pokemon_sync_rate,sub_cluster,feature_vector)
 select id,'tester','female','all',25,'서울',163,1,1,'h1_s1',25,'피카츄',90,'cute',array_fill(0::float8,array[10]) from auth.users;
 insert into private_contacts(user_id,contact_type,contact_value) select id,'instagram','@test' from auth.users;
+do $$
+declare n int;
+begin
+  foreach n in array array[120,129,231,250] loop
+    begin
+      update profiles set height_cm=n;
+      raise exception 'Invalid height accepted %',n;
+    exception when check_violation then
+      assert sqlerrm like '%profiles_height_cm_check%';
+    end;
+  end loop;
+  update profiles set height_cm=130;
+  update profiles set height_cm=230;
+  update profiles set height_cm=163;
+end $$;
 set role authenticated;
 set test.user_id='00000000-0000-0000-0000-000000000001';
 do $$

@@ -1,56 +1,9 @@
-import {useEffect,useState,useRef,type ReactNode} from 'react';
+import {useEffect,useRef,type ReactNode} from 'react';
 import type {PokemonSpecies} from '../types/poketing';
-type ImageMode='pixel'|'framed';
-import {pixelSpriteCache,pixelateArtworkTo64} from '../utils/pixelate';
-function PokemonPixelSprite({
-  species,
-  mode,
-  size = 152,
-  altPrefix = '',
-}: {
-  species: PokemonSpecies;
-  mode: ImageMode;
-  size?: number;
-  altPrefix?: string;
-}) {
-  const [loadedMap, setLoadedMap] = useState<Record<string, string>>({});
-  const cachedOrLoaded =
-    pixelSpriteCache.get(species.artworkUrl) ?? loadedMap[species.artworkUrl] ?? null;
-
-  useEffect(() => {
-    if (mode !== 'pixel') return;
-    if (pixelSpriteCache.has(species.artworkUrl)) return;
-    let active = true;
-    void pixelateArtworkTo64(species.artworkUrl)
-      .then((resUrl) => {
-        if (active) {
-          setLoadedMap((prev) => ({ ...prev, [species.artworkUrl]: resUrl }));
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setLoadedMap((prev) => ({ ...prev, [species.artworkUrl]: species.artworkUrl }));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [species.artworkUrl, mode]);
-
-  const src = mode === 'pixel' ? (cachedOrLoaded ?? species.artworkUrl) : species.artworkUrl;
-
-  return (
-    <img
-      src={src}
-      alt={`${altPrefix}${species.koName}`}
-      width={size}
-      height={size}
-      className={`block object-contain select-none ${mode === 'pixel' ? 'pixelated-img' : ''}`}
-      style={{ width: size, height: size }}
-    />
-  );
+export function Artwork({species,size=192}:{species:PokemonSpecies;size?:number}) {
+  return <img src={species.artworkUrl} alt={species.koName} width={size} height={size}
+    className="pk-artwork" draggable={false}/>;
 }
-
 
 export function Meter({value}: {value: number}) {
   return <span className="pk-meter" aria-hidden="true">
@@ -60,7 +13,7 @@ export function Meter({value}: {value: number}) {
 
 
 export function LCD({species,size=192}:{species:PokemonSpecies;size?:number}){
- return <div className="pk-lcd"><span>+<br/>+</span><PokemonPixelSprite species={species} size={size} mode="pixel"/><span>+<br/>+</span></div>
+ return <div className="pk-lcd"><span>+<br/>+</span><Artwork species={species} size={size}/><span>+<br/>+</span></div>
 }
 export function Window({title,children,back}:{title:string;children:ReactNode;back?:()=>void}){
  return <article className="pk-window"><header>

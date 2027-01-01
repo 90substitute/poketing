@@ -1,3 +1,5 @@
+import { resolvePhysiqueGate } from '../engine/physiqueGate';
+import { validHeight, HEIGHT_ERROR } from '../utils/height';
 import { ROSTER } from '../data/roster';
 import type {
   ContactType,
@@ -581,6 +583,11 @@ export async function upsertMyProfile(params: {
     throw new Error('포켓몬 분석 결과가 필요합니다. 먼저 닮은 포켓몬 테스트를 진행해주세요.');
   }
 
+  if (!validHeight(String(form.height_cm))) throw new Error(HEIGHT_ERROR);
+  const gate = resolvePhysiqueGate({
+    gender: form.gender, heightCm: form.height_cm,
+    silhouette: analysis?.physique.silhouette ?? existingProfile!.silhouette_type,
+  });
   const profilePayload: DatingProfile = {
     is_active: existingProfile?.is_active ?? true,
     id: userId,
@@ -590,10 +597,10 @@ export async function upsertMyProfile(params: {
     age: form.age,
     region: form.region,
     bio: form.bio.trim(),
-    height_cm: analysis ? analysis.physique.heightCm : existingProfile!.height_cm,
-    height_tier: analysis ? analysis.physique.heightTier : existingProfile!.height_tier,
-    silhouette_type: analysis ? analysis.physique.silhouette : existingProfile!.silhouette_type,
-    physique_bucket: analysis ? analysis.physique.bucketKey : existingProfile!.physique_bucket,
+    height_cm: gate.heightCm,
+    height_tier: gate.heightTier,
+    silhouette_type: gate.silhouette,
+    physique_bucket: gate.bucketKey,
     pokemon_id: analysis ? analysis.topMatch.species.id : existingProfile!.pokemon_id,
     pokemon_name: analysis ? analysis.topMatch.species.koName : existingProfile!.pokemon_name,
     pokemon_sync_rate: analysis

@@ -14,7 +14,7 @@ create table if not exists public.profiles (
   age int not null check (age between 18 and 99),
   region text not null,
   bio text default '',
-  height_cm int not null check (height_cm between 120 and 220),
+  height_cm int not null check (height_cm between 130 and 230),
   height_tier int not null check (height_tier between 0 and 2),
   silhouette_type int not null check (silhouette_type between 0 and 4),
   physique_bucket text not null,
@@ -81,6 +81,17 @@ create trigger trg_private_contacts_updated_at
 alter table public.profiles enable row level security;
 alter table public.private_contacts enable row level security;
 alter table public.likes enable row level security;
+
+-- Reject invalid writes without silently changing previously registered heights.
+alter table public.profiles drop constraint if exists profiles_height_cm_check;
+alter table public.profiles add constraint profiles_height_cm_check
+  check (height_cm between 130 and 230) not valid;
+do $$
+begin
+  if not exists (select from public.profiles where height_cm not between 130 and 230) then
+    alter table public.profiles validate constraint profiles_height_cm_check;
+  end if;
+end $$;
 
 alter table public.profiles alter column feature_vector drop not null;
 alter table public.profiles add column if not exists is_active boolean not null default true;

@@ -1,3 +1,4 @@
+import { clampHeight } from '../utils/height';
 import { HEIGHT_TIER_META, ROSTER, SILHOUETTE_META } from '../data/roster';
 import type {
   Gender,
@@ -8,7 +9,7 @@ import type {
 } from '../types/poketing';
 
 export function computeHeightZ(gender: Gender, heightCm: number): number {
-  const safeHeight = Math.max(120, Math.min(220, heightCm));
+  const safeHeight = clampHeight(heightCm);
   if (gender === 'male') {
     return (safeHeight - 174) / 6;
   }

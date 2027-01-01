@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {resultPng} from '../utils/shareCard';
 import type {MatchAnalysisResult} from '../types/poketing';
-import {Window,Modal,Meter,LCD} from './Pixel';
+import {Window,Modal,Meter,LCD,Artwork} from './Pixel';
 
 export function ResultView({result,onRetest,onJoinPoketing}:{result:MatchAnalysisResult;onRetest:()=>void;onJoinPoketing:()=>void}){
  const [png,set]=useState('');
@@ -24,8 +24,8 @@ export function ResultView({result,onRetest,onJoinPoketing}:{result:MatchAnalysi
  {result.radarAxes.slice(0,3).map(a=><div key={a.key} className="pk-stat">{a.label}<Meter value={a.score}/>{Math.round(a.score)}</div>)}
  <p>{result.rationaleSentences.join(' ')}</p>
  <details><summary>다른 닮은꼴과 잘 맞는 포켓몬</summary>
- {result.subCharms.map(m=><div key={m.rank}>{m.species.koName} · {m.syncRate}%</div>)}
- {result.compatiblePokemon.map(m=><p key={m.species.id}>{m.species.koName} · {m.reason}</p>)}</details></div>
+ {result.subCharms.map(m=><div className="pk-related" key={m.rank}><Artwork species={m.species} size={56}/><span>{m.species.koName} · {m.syncRate}%</span></div>)}
+ {result.compatiblePokemon.map(m=><div className="pk-related" key={m.species.id}><Artwork species={m.species} size={56}/><span>{m.species.koName} · {m.reason}</span></div>)}</details></div>
  <div className="pk-row"><button onClick={()=>{fail('');resultPng(result).then(set).catch(()=>fail('이미지 로딩을 확인해 주세요.'))}}>이미지 저장</button>
  <button className="pk-action" onClick={onJoinPoketing}>포켓팅 참여</button></div>
  {!png&&error}

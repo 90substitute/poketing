@@ -1,3 +1,5 @@
+import { HeightField } from './HeightField';
+import { validHeight } from '../utils/height';
 import {Window} from './Pixel';
 import {FaceCropModal} from './FaceCropModal';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +40,9 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   const photosRef = useRef<UploadedPhotoItem[]>([]);
 
   const [gender, setGender] = useState<Gender>('female');
-  const [heightCm, setHeightCm] = useState<number>(163);
+  const [height, setHeight] = useState('163');
+  const heightCm = Number(height);
+  const valid = validHeight(height);
   const [silhouette, setSilhouette] = useState<SilhouetteType>(1);
   const [vibeTemp, setVibeTemp] = useState<number>(0);
   const [vibeEnergy, setVibeEnergy] = useState<number>(0);
@@ -61,16 +65,9 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   }, []);
 
   const physique = useMemo(
-    () => resolvePhysiqueGate({ gender, heightCm, silhouette }),
-    [gender, heightCm, silhouette]
+    () => valid ? resolvePhysiqueGate({ gender, heightCm, silhouette }) : null,
+    [gender, heightCm, silhouette, valid]
   );
-
-  const handleGenderChange = (nextGender: Gender) => {
-    setGender(nextGender);
-    if (nextGender === 'male' && heightCm < 165) setHeightCm(175);
-    if (nextGender === 'female' && heightCm > 172) setHeightCm(162);
-    if (nextGender === 'other') setHeightCm(168);
-  };
 
   const handleAddFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -101,6 +98,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   };
 
   const handleRunAnalysis = async () => {
+    if (!physique) return;
     if (photos.length === 0) {
       setErrorMessage('얼굴 사진을 1장 이상 업로드해주세요. (최대 3장까지 평균 분석 가능)');
       return;
@@ -142,6 +140,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   };
 
   const handleDemoQuickTest = () => {
+    if (!physique) return;
     setErrorMessage(null);
     clearAllPhotosAndRevoke();
 
@@ -176,17 +175,18 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
  {photos.length<3&&<button className="upload" onClick={()=>fileInputRef.current?.click()}
  onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!isAnalyzing)handleAddFiles(e.dataTransfer.files)}}>
  + 사진 선택　{photos.length}/3</button>}
- <div className="pk-row"><select aria-label="성별" value={gender} onChange={e=>handleGenderChange(e.target.value as Gender)}>
+ <div className="pk-row"><select aria-label="성별" value={gender} onChange={e=>setGender(e.target.value as Gender)}>
  <option value="female">여성</option><option value="male">남성</option><option value="other">기타</option></select>
- <label>키 <input type="number" value={heightCm} min={120} max={220} onChange={e=>setHeightCm(+e.target.value)}/> cm</label></div>
+ </div>
+ <HeightField value={height} onChange={setHeight}/>
  <div className="pk-row pk-shapes">{SILHOUETTE_OPTIONS.map(i=><button key={i} title={SILHOUETTE_META[i].label} aria-pressed={i===silhouette} onClick={()=>setSilhouette(i)}>
  <svg viewBox="0 0 16 16" width="24" height="24" shapeRendering="crispEdges" fill="currentColor">
  <path d="M6 0h4v4H6zM5 9h2v7H5zm4 0h2v7H9z"/><rect x={5-i} y="5" width={6+2*i} height={i===3?4:6}/></svg>{['슬림','표준','탄탄','근육','포근'][i]}</button>)}</div>
  <div>{[vibeTemp,vibeEnergy].map((v,i)=><label key={i} className="pk-stat">{i?'텐션':'온도감'}
  <input type="range" min="-1.5" max="1.5" step=".1" value={v} onChange={e=>(i?setVibeEnergy:setVibeTemp)(+e.target.value)}/>{v}</label>)}</div>
- <small role="status">{errorMessage||statusMessage||'BUCKET: '+physique.bucketKey+' · 64종 대기'}</small>
- <div className="pk-row"><button className="pk-action" disabled={heightCm<120||heightCm>220} onClick={handleRunAnalysis}>분석하기</button>
- <button onClick={handleDemoQuickTest}>데모 결과</button></div>
+ <small role="status">{errorMessage||statusMessage||(physique && 'BUCKET: '+physique.bucketKey+' · 64종 대기')}</small>
+ <div className="pk-row"><button className="pk-action" disabled={!valid} onClick={handleRunAnalysis}>분석하기</button>
+ <button disabled={!valid} onClick={handleDemoQuickTest}>데모 결과</button></div>
  </fieldset>
  {queue.length>0&&<FaceCropModal key={queue.length} file={queue[0]} close={()=>{setEdit('');setQueue(queue.slice(1))}}
  apply={file=>{

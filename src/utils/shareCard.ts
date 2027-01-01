@@ -1,11 +1,18 @@
 import type { MatchAnalysisResult } from '../types/poketing';
-import {pixelateArtworkTo64} from './pixelate';
 
 export async function resultPng(result:MatchAnalysisResult){
  const {species,syncRate}=result.topMatch;
- const img=new Image();
- img.src=await pixelateArtworkTo64(species.artworkUrl);
- await Promise.all([img.decode(),document.fonts.ready]);
+ const response = await fetch(species.artworkUrl, {mode:'cors'});
+ if (!response.ok) throw new Error('Artwork HTTP '+response.status);
+ const blob = await response.blob();
+ const img = new Image();
+ const url = URL.createObjectURL(blob);
+ try {
+   img.src = url;
+   await Promise.all([img.decode(), document.fonts.ready]);
+ } finally {
+   URL.revokeObjectURL(url);
+ }
  const canvas=document.createElement('canvas');
  canvas.width=1080; canvas.height=1350;
  const ctx=canvas.getContext('2d')!;
@@ -23,7 +30,9 @@ export async function resultPng(result:MatchAnalysisResult){
  print('_  □  ×',298,29);
  rect(14,46,332,176,'#504b63');rect(14,46,330,174,'#121118');rect(16,48,328,172,'#DCE2D8');
  for(let i=20;i<344;i+=8)for(let j=52;j<220;j+=8)rect(i,j,1,1,'#b9c3b9');
- ctx.imageSmoothingEnabled=false;ctx.drawImage(img,116,70,128,128);
+ ctx.imageSmoothingEnabled = true;
+ ctx.imageSmoothingQuality = 'high';
+ ctx.drawImage(img,116,70,128,128);
  print(species.koName,16,256,24);print(syncRate+'%',244,260,36,pink);
  print(result.impressionSummary.summaryBadge,16,277,12,muted);
  result.radarAxes.slice(0,3).forEach(({label,score},i)=>{

@@ -1,3 +1,5 @@
+import { resolvePhysiqueGate } from './engine/physiqueGate';
+import { matchPokemonInBucket } from './engine/matcher';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyzeView } from './components/AnalyzeView';
 import { AuthModal } from './components/AuthModal';
@@ -158,12 +160,20 @@ export function App() {
 
   const handleSaveProfile = async (form: ProfileRegistrationInput) => {
     if (!session || (!analysis && !myProfile)) return;
+    const updated = analysis && analysis.physique.heightCm !== form.height_cm
+      ? matchPokemonInBucket({
+          physique: resolvePhysiqueGate({gender: form.gender, heightCm: form.height_cm, silhouette: analysis.physique.silhouette}),
+          rawFeatures: analysis.rawFeatures, photoCount: analysis.photoCount,
+          qualityReports: analysis.qualityReports, isDemoVector: analysis.isDemoVector,
+        })
+      : analysis;
     const saved = await upsertMyProfile({
       userId: session.userId,
-      analysis,
+      analysis: updated,
       existingProfile: myProfile,
       form,
     });
+    setAnalysis(updated);
     setMyProfile(saved.profile);
     setMyContact(saved.contact);
     setView('matching');

@@ -1,3 +1,6 @@
+import { HeightField } from './HeightField';
+import { validHeight } from '../utils/height';
+import { resolvePhysiqueGate } from '../engine/physiqueGate';
 import {Window} from './Pixel';
 import {instagram} from '../services/dating';
 import { useState } from 'react';
@@ -38,6 +41,11 @@ export function OnboardingView({
   onSubmit,
 }: OnboardingViewProps) {
   const effectiveGender = analysis?.physique.gender ?? existingProfile?.gender ?? 'other';
+  const [height, setHeight] = useState(String(analysis?.physique.heightCm ?? existingProfile?.height_cm ?? 163));
+  const gate = validHeight(height) ? resolvePhysiqueGate({
+    gender: effectiveGender, heightCm: Number(height),
+    silhouette: analysis?.physique.silhouette ?? existingProfile?.silhouette_type ?? 1,
+  }) : null;
   const defaultSeeking: SeekingGender =
     existingProfile?.seeking_gender ??
     (effectiveGender === 'male'
@@ -86,13 +94,14 @@ export function OnboardingView({
       setErrorMsg('닉네임을 입력해주세요.');
       return;
     }
-    if(!agree)return;
+    if(!agree || !gate)return;
     setErrorMsg(null);
     setIsSaving(true);
     try {
       await onSubmit({
         nickname: nickname.trim(),
         gender: effectiveGender,
+        height_cm: gate.heightCm,
         seeking_gender: seekingGender,
         age,
         region,
@@ -121,6 +130,8 @@ export function OnboardingView({
  <option value="male">남성</option><option value="female">여성</option><option value="all">모두</option></select>
  <input placeholder="한 줄 소개" value={bio} maxLength={54} onChange={e=>setBio(e.target.value)}/>
  </div>
+ <div><HeightField value={height} onChange={setHeight}/>
+ {gate && <small role="status">BUCKET: {gate.bucketKey} · {gate.typeLabel}</small>}</div>
  <details><summary>선호 조건 설정</summary>
  <div className="pk-row">{ALL_HEIGHTS.map(v=><button type="button" key={v} aria-pressed={prefHeights.includes(v)} onClick={()=>toggleItem(prefHeights,v,setPrefHeights)}>{HEIGHT_TIER_META[v].label}</button>)}</div>
  <div className="pk-row">{ALL_SILHOUETTES.map(v=><button type="button" key={v} aria-pressed={prefSilhouettes.includes(v)} onClick={()=>toggleItem(prefSilhouettes,v,setPrefSilhouettes)}>{SILHOUETTE_META[v].shortLabel}</button>)}</div>
@@ -130,6 +141,6 @@ export function OnboardingView({
  onBlur={()=>{try{setContactValue(instagram(contactValue))}catch{setErrorMsg('ID 형식을 확인해 주세요.')}}}/></label>
  <label><input type="checkbox" required checked={agree} onChange={e=>consent(e.target.checked)}/> [필수] 사진은 저장되지 않으며, 인스타 ID는 상호 하트 성사 시에만 상대에게 공개되고 탈퇴 시 즉시 삭제됩니다. 이에 동의합니다.</label>
  {errorMsg&&<small role="alert">{errorMsg}</small>}
- <button className="pk-action" disabled={!agree||isSaving}>프로필 저장</button>
+ <button className="pk-action" disabled={!gate||!agree||isSaving}>프로필 저장</button>
  </form></Window>
 }
