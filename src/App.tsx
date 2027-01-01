@@ -183,7 +183,7 @@ export function App() {
   };
 
 
-  return <div className="pk-os" data-skin="1"><div className="pk-frame">
+  return (<div className="pk-os" data-skin="1"><div className="pk-frame">
     <div className="system"><button onClick={()=>setView('landing')}>♥ POKETING</button>
       <small>{isSupabaseConfigured?'ONLINE':'DEMO'} <b>■</b></small>
       {session&&<button onClick={handleSignOut}>로그아웃</button>}

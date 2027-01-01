@@ -207,7 +207,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
         className="flex w-full cursor-pointer items-center justify-between bg-[#1F2430] px-4 py-3 text-left"
       >
         <div className="flex items-center gap-2">
-          ■
+          <span>■</span>
           <span className="font-mono-num text-[11.5px] font-bold tracking-wide text-white">
             DEV CALIBRATION &amp; ROSTER AUDIT (?debug=1)
           </span>
@@ -215,19 +215,19 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
         <div className="flex items-center gap-2">
           {allAuditPass ? (
             <span className="inline-flex items-center gap-1  bg-[#163B2C] px-2 py-0.5 text-[10px] font-bold text-[#6CE4A6]">
-              ■
+              <span>■</span>
               15×64 PASS
             </span>
           ) : (
             <span className="inline-flex items-center gap-1  bg-[#4A1C1C] px-2 py-0.5 text-[10px] font-bold text-[#FF8A80]">
-              ×
+              <span>×</span>
               CHECK
             </span>
           )}
           {isOpen ? (
-            ▲
+            <span>▲</span>
           ) : (
-            ▼
+            <span>▼</span>
           )}
         </div>
       </button>
@@ -552,7 +552,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
               >
                 {isBatchRunning ? (
                   <>
-                    ■
+                    <span>■</span>
                     <p className="font-mono-num text-[12px] font-bold text-white">
                       분석 중 {batchProgress.done} / {batchProgress.total}장 (통과{' '}
                       {batchProgress.accepted} · 제외 {batchProgress.rejected})
@@ -572,7 +572,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                   </>
                 ) : (
                   <>
-                    열기
+                    <span>열기</span>
                     <p className="text-[12px] font-bold text-white">
                       정면 얼굴 사진 10~100장 다중 선택 또는 드래그앤드롭
                     </p>
@@ -642,7 +642,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                       onClick={handleDownloadCalibrationJson}
                       className="flex cursor-pointer items-center justify-center gap-1.5  bg-[#E5483F] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#CE3B32]"
                     >
-                      저장
+                      <span>저장</span>
                       calibration.generated.json 저장
                     </button>
                     <button
@@ -652,12 +652,12 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                     >
                       {copiedJson ? (
                         <>
-                          ■
+                          <span>■</span>
                           JSON 복사됨
                         </>
                       ) : (
                         <>
-                          복사
+                          <span>복사</span>
                           JSON 복사
                         </>
                       )}
