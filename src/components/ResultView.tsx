@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {resultPng} from '../utils/shareCard';
 import type {MatchAnalysisResult} from '../types/poketing';
+import {CreatorPromoBar} from './CreatorPromoBar';
 import {Window,Modal,Meter,LCD,Artwork} from './Pixel';
 
 export function ResultView({result,onRetest,onJoinPoketing}:{result:MatchAnalysisResult;onRetest:()=>void;onJoinPoketing:()=>void}){
@@ -16,7 +17,7 @@ export function ResultView({result,onRetest,onJoinPoketing}:{result:MatchAnalysi
     await navigator.share({files});
    }catch{fail('공유가 어려우면 이미지를 길게 눌러 저장해 주세요.')}
  }
- return <Window title={title+'.DAT'} back={onRetest}>
+ return <div className="pk-view-stack"><Window title={title+'.DAT'} back={onRetest}>
  <LCD species={species}/>
  <div className="pk-name"><div><small>No.{species.id} · {result.isDemoVector?'DEMO':'분석 완료'}</small><h2>{species.koName}</h2></div>
  <div><small>일치율</small><strong>{syncRate}%</strong></div></div>
@@ -33,4 +34,5 @@ export function ResultView({result,onRetest,onJoinPoketing}:{result:MatchAnalysi
  <img src={png} alt="결과 카드"/><small>{error||'이미지를 길게 눌러 저장'}</small>
  <div className="pk-row"><a download={title+'.png'} href={png}>PNG 다운로드</a><button onClick={share}>공유</button></div></Modal>}
  </Window>
+ <CreatorPromoBar variant="result"/></div>
 }

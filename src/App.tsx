@@ -3,6 +3,7 @@ import { matchPokemonInBucket } from './engine/matcher';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyzeView } from './components/AnalyzeView';
 import { AuthModal } from './components/AuthModal';
+import { CreatorHeaderLogo } from './components/CreatorPromoBar';
 import { DebugPanel } from './components/DebugPanel';
 import { LandingView } from './components/LandingView';
 import { MatchingView } from './components/MatchingView';
@@ -194,9 +195,15 @@ export function App() {
 
 
   return (<div className="pk-os" data-skin="1"><div className="pk-frame">
-    <div className="system"><button onClick={()=>setView('landing')}>♥ POKETING</button>
-      <small>{isSupabaseConfigured?'ONLINE':'DEMO'} <b>■</b></small>
-      {session&&<button onClick={handleSignOut}>로그아웃</button>}
+    <div className="system">
+      <div className="pk-system-brand">
+        <CreatorHeaderLogo />
+        <button className="pk-home-btn" onClick={()=>setView('landing')}>♥ POKETING</button>
+      </div>
+      <div className="pk-system-meta">
+        <small>{isSupabaseConfigured?'ONLINE':'DEMO'} <b>■</b></small>
+        {session&&<button onClick={handleSignOut}>로그아웃</button>}
+      </div>
     </div>
         <main >
           {view === 'landing' && (
