@@ -13,7 +13,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           github-token: ${{ github.token }}
-          run-id: 53133486568
+          run-id: 53134483184
           name: midnight-web
           path: midnight
       - run: |
@@ -48,6 +48,11 @@ jobs:
           console.log(await p.locator('body').innerText());
           await p.getByText('▶ 시작하기').click();
           await p.getByText('분석하기',{exact:true}).waitFor();
+          const h=p.getByLabel('키(cm)',{exact:true});
+          await h.fill('');
+          await h.pressSequentially('175');
+          if(await h.inputValue()!=='175')throw Error('height');
+          console.log('Verified 175 cm');
           console.log('Confirmed',p.url());
           await b.close();
           JS
