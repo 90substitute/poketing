@@ -21,8 +21,11 @@ jobs:
             const url='https://raw.githack.com/90substitute/poketing/21dcd20f8280a13945e6f861f36a637fa9a5258b/y2k-preview/index.html?mockups=1'.replace('raw.githack.com',host);
             try {
               await p.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
-              await p.locator('article header').filter({hasText:'RESULT_NO448.DAT'}).waitFor({timeout:12000});
-              await p.waitForFunction(()=>document.querySelector('.pk-lcd img')?.naturalWidth>0,null,{timeout:12000});
+              console.log((await p.locator('body').innerText()).slice(0,450));
+              const proceed=p.getByText(/^(continue|proceed|open|visit|view|go to (site|page|file|url))/i).first();
+              if(await proceed.isVisible()) await proceed.click({timeout:5000});
+              await p.locator('article header').filter({hasText:'RESULT_NO448.DAT'}).waitFor({timeout:9000});
+              await p.waitForFunction(()=>document.querySelector('.pk-lcd img')?.naturalWidth>0,null,{timeout:9000});
               console.log('Confirmed',p.url(),await p.locator('article').innerText());
               await b.close();
               process.exit(0);
