@@ -1,0 +1,15 @@
+name: Midnight review
+on:
+  push:
+    branches: [feat/midnight-instagram]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 < tests/rls.sql
+      - run: find src -type f
