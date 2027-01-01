@@ -1,14 +1,5 @@
-import {
-  AlertTriangle,
-  Camera,
-  ChevronLeft,
-  ImagePlus,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Wand2,
-} from 'lucide-react';
+import {Window} from './Pixel';
+import {FaceCropModal} from './FaceCropModal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SILHOUETTE_META } from '../data/roster';
 import { buildDemoRawFaceFeatures8 } from '../engine/calibration';
@@ -27,6 +18,7 @@ import type {
 
 interface UploadedPhotoItem {
   id: string;
+  original:File;
   file: File;
   previewUrl: string;
 }
@@ -40,6 +32,8 @@ const SILHOUETTE_OPTIONS: SilhouetteType[] = [0, 1, 2, 3, 4];
 
 export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [queue,setQueue]=useState<File[]>([]);
+  const [edit,setEdit]=useState('');
   const [photos, setPhotos] = useState<UploadedPhotoItem[]>([]);
   const photosRef = useRef<UploadedPhotoItem[]>([]);
 
@@ -89,13 +83,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
 
     if (incoming.length === 0) return;
 
-    const newItems: UploadedPhotoItem[] = incoming.map((file, idx) => ({
-      id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
-      file,
-      previewUrl: URL.createObjectURL(file),
-    }));
-
-    setPhotos((prev) => [...prev, ...newItems]);
+    setQueue(incoming);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -154,6 +142,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
         );
       }
     } finally {
+      clearAllPhotosAndRevoke();
       setIsAnalyzing(false);
       setStatusMessage('');
     }
@@ -182,347 +171,37 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
     onComplete(result);
   };
 
-  return (
-    <div className="animate-fade-up flex flex-col gap-5 px-5 pb-10 pt-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex cursor-pointer items-center gap-1 rounded-xl px-2 py-1.5 text-[13.5px] font-semibold text-[#58606E] transition-colors hover:bg-[#EFECE4] hover:text-[#1A1D24]"
-        >
-          <ChevronLeft className="h-4.5 w-4.5" />
-          홈으로
-        </button>
-        <span className="font-mono-num text-[11.5px] font-semibold text-[#8A919E]">
-          STEP 1 · 2 ON-DEVICE
-        </span>
-      </div>
 
-      <div>
-        <h1 className="text-[22px] font-extrabold tracking-[-0.025em] text-[#1A1D24]">
-          체격 &amp; 얼굴 10차원 분석
-        </h1>
-        <p className="mt-1 text-[13px] text-[#58606E]">
-          정면 사진과 체격 정보를 입력하면 64종 후보 중 가장 닮은 포켓몬을 찾아드려요.
-        </p>
-      </div>
-
-      {/* SECTION A: Photo Upload (1~3 photos) */}
-      <section className="surface-card p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Camera className="h-4.5 w-4.5 text-[#E5483F]" />
-            <h2 className="text-[14.5px] font-bold text-[#1A1D24]">
-              정면 얼굴 사진 ({photos.length}/3)
-            </h2>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF6F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1E8759]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            즉시 메모리 해제
-          </span>
-        </div>
-
-        <p className="mt-1.5 text-[12px] leading-relaxed text-[#58606E]">
-          기본 1장으로 바로 분석되며, 최대 3장을 올리면 8차원 얼굴 특징을 평균내어
-          셀카 각도 오차를 크게 줄여줍니다.
-        </p>
-
-        <input
-          ref={fileInputRef}
-          id="input-face-photos"
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={(e) => handleAddFiles(e.target.files)}
-          className="hidden"
-        />
-
-        {/* Photo slots */}
-        <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-          {photos.map((item, idx) => (
-            <div
-              key={item.id}
-              className="group relative aspect-square overflow-hidden rounded-2xl border border-[#E5DFD2] bg-[#FAF8F4]"
-            >
-              <img
-                src={item.previewUrl}
-                alt={`업로드 사진 ${idx + 1}`}
-                className="h-full w-full object-cover"
-              />
-              <span className="font-mono-num absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                #{idx + 1}
-              </span>
-              <button
-                type="button"
-                aria-label={`사진 ${idx + 1} 삭제`}
-                onClick={() => handleRemovePhoto(item.id)}
-                className="absolute right-1.5 top-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white transition-colors hover:bg-[#E5483F]"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-
-          {photos.length < 3 && (
-            <button
-              id="btn-add-photo"
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#D8D0C1] bg-[#FAF8F4] text-[#58606E] transition-colors hover:border-[#E5483F] hover:bg-[#FDF0EE]/50 hover:text-[#E5483F] ${
-                photos.length === 0 ? 'col-span-3 py-7' : 'aspect-square'
-              }`}
-            >
-              <ImagePlus className="h-6 w-6" />
-              <span className="text-[12.5px] font-bold">
-                {photos.length === 0 ? '정면 사진 선택 / 촬영하기' : '추가 (선택)'}
-              </span>
-              {photos.length === 0 && (
-                <span className="text-[11px] text-[#8A919E]">
-                  단독 정면 사진 권장 · 서버 전송 없음
-                </span>
-              )}
-            </button>
-          )}
-        </div>
-
-        {/* Quality Gate Error */}
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-[#F5C2BF] bg-[#FDF0EE] px-3 py-2.5 text-[12.5px] font-medium text-[#B82D25]"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-      </section>
-
-      {/* SECTION B: Stage 1 Fixed 15-Physique Gate */}
-      <section className="surface-card p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[14.5px] font-bold text-[#1A1D24]">1단계 · 체격 정보</h2>
-          <span className="font-mono-num text-[11px] font-semibold text-[#8A919E]">
-            15 BUCKET GATE
-          </span>
-        </div>
-
-        {/* Gender */}
-        <div className="mt-3.5">
-          <label className="text-[12px] font-bold text-[#58606E]">성별 (키 표준화 기준)</label>
-          <div className="mt-1.5 grid grid-cols-3 gap-2">
-            {(
-              [
-                { value: 'female', label: '여성' },
-                { value: 'male', label: '남성' },
-                { value: 'other', label: '비공개' },
-              ] as const
-            ).map((opt) => {
-              const active = gender === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => handleGenderChange(opt.value)}
-                  className={`cursor-pointer rounded-xl border py-2.5 text-[13.5px] font-bold transition-all ${
-                    active
-                      ? 'border-[#1A1D24] bg-[#1A1D24] text-white'
-                      : 'border-[#E6E0D4] bg-[#FAF8F4] text-[#58606E] hover:border-[#CFC7B8]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Height cm */}
-        <div className="mt-4">
-          <div className="flex items-center justify-between">
-            <label htmlFor="input-height-cm" className="text-[12px] font-bold text-[#58606E]">
-              키 (cm)
-            </label>
-            <div className="flex items-center gap-1.5">
-              <input
-                id="input-height-cm"
-                type="number"
-                min={140}
-                max={205}
-                value={heightCm}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (!Number.isNaN(val)) setHeightCm(Math.max(120, Math.min(220, val)));
-                }}
-                className="font-mono-num w-18 rounded-lg border border-[#DDD6C8] bg-[#FAF8F4] px-2 py-1 text-right text-[14px] font-bold text-[#1A1D24] focus:border-[#E5483F] focus:outline-none"
-              />
-              <span className="text-[12.5px] font-semibold text-[#58606E]">cm</span>
-            </div>
-          </div>
-          <input
-            type="range"
-            min={145}
-            max={198}
-            step={1}
-            value={Math.max(145, Math.min(198, heightCm))}
-            onChange={(e) => setHeightCm(Number(e.target.value))}
-            className="poketing-slider mt-2.5"
-            aria-label="키 슬라이더"
-          />
-          <div className="mt-1 flex justify-between text-[11px] font-medium text-[#8A919E]">
-            <span>아담</span>
-            <span>표준</span>
-            <span>장신</span>
-          </div>
-        </div>
-
-        {/* 5 Silhouette Cards */}
-        <div className="mt-4">
-          <label className="text-[12px] font-bold text-[#58606E]">체형 실루엣 (5단계)</label>
-          <div className="mt-2 grid grid-cols-1 gap-2">
-            {SILHOUETTE_OPTIONS.map((idx) => {
-              const meta = SILHOUETTE_META[idx];
-              const active = silhouette === idx;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSilhouette(idx)}
-                  className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                    active
-                      ? 'border-[#E5483F] bg-[#FDF0EE]'
-                      : 'border-[#E8E2D6] bg-[#FAF8F4] hover:border-[#D5CCB9]'
-                  }`}
-                >
-                  <div>
-                    <p
-                      className={`text-[13.5px] font-bold ${
-                        active ? 'text-[#C5332B]' : 'text-[#1A1D24]'
-                      }`}
-                    >
-                      {meta.label}
-                    </p>
-                    <p className="text-[11.5px] text-[#58606E]">{meta.subtitle}</p>
-                  </div>
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                      active ? 'border-[#E5483F] bg-[#E5483F]' : 'border-[#CFC7B8] bg-white'
-                    }`}
-                  >
-                    {active && <span className="h-2 w-2 rounded-full bg-white" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Live Assigned 15-Physique Preview Banner */}
-        <div
-          id="live-physique-preview"
-          className="mt-4 flex items-center justify-between rounded-2xl bg-[#1A1D24] px-4 py-3 text-white"
-        >
-          <div>
-            <p className="text-[10.5px] font-semibold tracking-wider text-white/65">
-              실시간 배정 체격 도감
-            </p>
-            <p className="mt-0.5 text-[14.5px] font-extrabold">{physique.typeLabel}</p>
-          </div>
-          <span className="font-mono-num rounded-lg bg-white/12 px-2.5 py-1 text-[11.5px] font-bold text-white/90">
-            {physique.bucketKey}
-          </span>
-        </div>
-      </section>
-
-      {/* SECTION C: 2 Vibe Sliders (Dims 9 & 10) */}
-      <section className="surface-card p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[14.5px] font-bold text-[#1A1D24]">2단계 · 분위기 감성 축</h2>
-          <span className="font-mono-num text-[11px] font-semibold text-[#8A919E]">
-            DIM 9 · 10
-          </span>
-        </div>
-
-        <div className="mt-4 space-y-5">
-          {/* vibeTemp */}
-          <div>
-            <div className="flex items-center justify-between text-[12.5px] font-bold">
-              <span className="text-[#C2591A]">포근·따뜻</span>
-              <span className="font-mono-num rounded-md bg-[#F4F1EA] px-2 py-0.5 text-[11.5px] text-[#1A1D24]">
-                온도감 {vibeTemp > 0 ? `+${vibeTemp.toFixed(1)}` : vibeTemp.toFixed(1)}
-              </span>
-              <span className="text-[#1F5C8B]">시크·쿨</span>
-            </div>
-            <input
-              id="slider-vibe-temp"
-              type="range"
-              min={-1.5}
-              max={1.5}
-              step={0.1}
-              value={vibeTemp}
-              onChange={(e) => setVibeTemp(Number(e.target.value))}
-              className="poketing-slider mt-2.5"
-              aria-label="첫인상 온도감 슬라이더"
-            />
-          </div>
-
-          {/* vibeEnergy */}
-          <div>
-            <div className="flex items-center justify-between text-[12.5px] font-bold">
-              <span className="text-[#5647A6]">차분·신비</span>
-              <span className="font-mono-num rounded-md bg-[#F4F1EA] px-2 py-0.5 text-[11.5px] text-[#1A1D24]">
-                텐션 {vibeEnergy > 0 ? `+${vibeEnergy.toFixed(1)}` : vibeEnergy.toFixed(1)}
-              </span>
-              <span className="text-[#1E8759]">활발·장난기</span>
-            </div>
-            <input
-              id="slider-vibe-energy"
-              type="range"
-              min={-1.5}
-              max={1.5}
-              step={0.1}
-              value={vibeEnergy}
-              onChange={(e) => setVibeEnergy(Number(e.target.value))}
-              className="poketing-slider mt-2.5"
-              aria-label="텐션 에너지 슬라이더"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Submit Actions */}
-      <div className="flex flex-col gap-2.5">
-        <button
-          id="btn-run-analysis"
-          type="button"
-          disabled={isAnalyzing}
-          onClick={handleRunAnalysis}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#E5483F] px-5 py-4 text-[15.5px] font-bold text-white shadow-sm transition-all hover:bg-[#CE3B32] disabled:cursor-not-allowed disabled:opacity-65"
-        >
-          {isAnalyzing ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" />
-              {statusMessage || '온디바이스 10차원 분석 중...'}
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-4.5 w-4.5" />
-              닮은 포켓몬 분석하기
-            </>
-          )}
-        </button>
-
-        <button
-          id="btn-demo-vector-test"
-          type="button"
-          disabled={isAnalyzing}
-          onClick={handleDemoQuickTest}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-[#E5DFD2] bg-white px-4 py-3 text-[13px] font-semibold text-[#58606E] transition-colors hover:bg-[#F7F4EE] hover:text-[#1A1D24]"
-        >
-          <Wand2 className="h-4 w-4 text-[#C97A12]" />
-          사진 없이 샘플 얼굴 벡터로 바로 체험하기
-        </button>
-      </div>
-    </div>
-  );
+ return <Window title="SCAN_INPUT.SYS" back={isAnalyzing?undefined:onBack}>
+ <fieldset disabled={isAnalyzing}>
+ <input hidden ref={fileInputRef} type="file" multiple accept="image/*" onChange={e=>handleAddFiles(e.target.files)}/>
+ <div className="pk-row">
+ {photos.map((p,i)=><div key={p.id}><button onClick={()=>{setEdit(p.id);setQueue([p.original])}}>
+ <img width="56" src={p.previewUrl} alt={'다시 자르기 '+(i+1)}/></button>
+ <button aria-label="삭제" onClick={()=>handleRemovePhoto(p.id)}>×</button></div>)}
+ </div>
+ {photos.length<3&&<button className="upload" onClick={()=>fileInputRef.current?.click()}
+ onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!isAnalyzing)handleAddFiles(e.dataTransfer.files)}}>
+ + 사진 선택　{photos.length}/3</button>}
+ <div className="pk-row"><select aria-label="성별" value={gender} onChange={e=>handleGenderChange(e.target.value as Gender)}>
+ <option value="female">여성</option><option value="male">남성</option><option value="other">기타</option></select>
+ <label>키 <input type="number" value={heightCm} min={120} max={220} onChange={e=>setHeightCm(+e.target.value)}/> cm</label></div>
+ <div className="pk-row pk-shapes">{SILHOUETTE_OPTIONS.map(i=><button key={i} title={SILHOUETTE_META[i].label} aria-pressed={i===silhouette} onClick={()=>setSilhouette(i)}>
+ <svg viewBox="0 0 16 16" width="24" height="24" shapeRendering="crispEdges" fill="currentColor">
+ <path d="M6 0h4v4H6zM5 9h2v7H5zm4 0h2v7H9z"/><rect x={5-i} y="5" width={6+2*i} height={i===3?4:6}/></svg>{['슬림','표준','탄탄','근육','포근'][i]}</button>)}</div>
+ <div>{[vibeTemp,vibeEnergy].map((v,i)=><label key={i} className="pk-stat">{i?'텐션':'온도감'}
+ <input type="range" min="-1.5" max="1.5" step=".1" value={v} onChange={e=>(i?setVibeEnergy:setVibeTemp)(+e.target.value)}/>{v}</label>)}</div>
+ <small role="status">{errorMessage||statusMessage||'BUCKET: '+physique.bucketKey+' · 64종 대기'}</small>
+ <div className="pk-row"><button className="pk-action" disabled={heightCm<120||heightCm>220} onClick={handleRunAnalysis}>분석하기</button>
+ <button onClick={handleDemoQuickTest}>데모 결과</button></div>
+ </fieldset>
+ {queue.length>0&&<FaceCropModal key={queue.length} file={queue[0]} close={()=>{setEdit('');setQueue(queue.slice(1))}}
+ apply={file=>{
+ const item={id:edit||crypto.randomUUID(),original:queue[0],file,previewUrl:URL.createObjectURL(file)};
+ const old=photos.find(p=>p.id===edit);
+ if(old) URL.revokeObjectURL(old.previewUrl);
+ setPhotos(edit?photos.map(p=>p.id===edit?item:p):[...photos,item]);
+ setEdit('');setQueue(queue.slice(1));
+ }}/>}
+ </Window>
 }

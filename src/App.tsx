@@ -1,9 +1,7 @@
-import { Heart, LogOut, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyzeView } from './components/AnalyzeView';
 import { AuthModal } from './components/AuthModal';
 import { DebugPanel } from './components/DebugPanel';
-import { DesignMockupLab } from './components/DesignMockupLab';
 import { LandingView } from './components/LandingView';
 import { MatchingView } from './components/MatchingView';
 import { OnboardingView } from './components/OnboardingView';
@@ -28,12 +26,11 @@ import type {
   PrivateContact,
   ProfileRegistrationInput,
 } from './types/poketing';
-import { isDebugEnabledInUrl, isMockupsEnabledInUrl } from './utils/debugParam';
+import { isDebugEnabledInUrl } from './utils/debugParam';
 
 type AppView = 'landing' | 'analyze' | 'result' | 'onboarding' | 'matching';
 
 export function App() {
-  const [mockupsEnabled, setMockupsEnabled] = useState<boolean>(() => isMockupsEnabledInUrl());
   const [view, setView] = useState<AppView>('landing');
   const [debugEnabled, setDebugEnabled] = useState<boolean>(() => isDebugEnabledInUrl());
   const [analysis, setAnalysis] = useState<MatchAnalysisResult | null>(null);
@@ -49,11 +46,9 @@ export function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [postAuthTarget, setPostAuthTarget] = useState<'onboarding' | 'matching'>('matching');
 
-  // Re-evaluate ?debug=1 and ?mockups=1 on hashchange / popstate (supports both search and hash query)
   useEffect(() => {
     const syncUrlFlags = () => {
       setDebugEnabled(isDebugEnabledInUrl());
-      setMockupsEnabled(isMockupsEnabledInUrl());
     };
     window.addEventListener('hashchange', syncUrlFlags);
     window.addEventListener('popstate', syncUrlFlags);
@@ -180,82 +175,20 @@ export function App() {
     } else {
       demoSignOut();
     }
+    setAnalysis(null);
     setSession(null);
     setMyProfile(null);
     setMyContact(null);
     setView('landing');
   };
 
-  if (mockupsEnabled) {
-    return <DesignMockupLab />;
-  }
 
-  return (
-    <div className="min-h-dvh pb-6">
-      <div className="poketing-shell flex flex-col">
-        {/* Top App Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#EAE4D9] bg-[#FAF8F4]/92 px-5 py-3.5 backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setView('landing')}
-            className="flex cursor-pointer items-center gap-2 text-left"
-          >
-            <img src="./favicon.svg" alt="" className="h-7 w-7" />
-            <span className="font-display text-[17px] font-extrabold tracking-tight text-[#1A1D24]">
-              포켓팅
-            </span>
-            <span className="font-display text-[11px] font-bold tracking-wider text-[#E5483F]">
-              POKETING
-            </span>
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            {view !== 'analyze' && (
-              <button
-                type="button"
-                onClick={() => setView('analyze')}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                  view === 'result'
-                    ? 'bg-[#FDF0EE] text-[#E5483F]'
-                    : 'bg-[#F0ECE3] text-[#58606E] hover:text-[#1A1D24]'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                분석
-              </button>
-            )}
-
-            {session && myProfile && (
-              <button
-                type="button"
-                onClick={() => setView('matching')}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                  view === 'matching'
-                    ? 'bg-[#E5483F] text-white'
-                    : 'bg-[#F0ECE3] text-[#58606E] hover:text-[#1A1D24]'
-                }`}
-              >
-                <Heart className="h-3.5 w-3.5" />
-                매칭
-              </button>
-            )}
-
-            {session && (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                title="로그아웃"
-                aria-label="로그아웃"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F0ECE3] text-[#58606E] transition-colors hover:bg-[#E5DFD2] hover:text-[#1A1D24]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </header>
-
-        {/* State-Based View Switcher (No BrowserRouter -> zero GitHub Pages 404 on refresh) */}
-        <main className="flex-1">
+  return <div className="pk-os" data-skin="1"><div className="pk-frame">
+    <div className="system"><button onClick={()=>setView('landing')}>♥ POKETING</button>
+      <small>{isSupabaseConfigured?'ONLINE':'DEMO'} <b>■</b></small>
+      {session&&<button onClick={handleSignOut}>로그아웃</button>}
+    </div>
+        <main >
           {view === 'landing' && (
             <LandingView
               isDemoMode={!isSupabaseConfigured}
@@ -298,6 +231,8 @@ export function App() {
           {view === 'matching' && session && myProfile && (
             <MatchingView
               myProfile={myProfile}
+              onVisibility={v=>setMyProfile({...myProfile,is_active:v})}
+              onDeleted={()=>{setSession(null);setMyContact(null);setMyProfile(null);setAnalysis(null);setView('landing')}}
               userId={session.userId}
               onEditProfile={() => setView('onboarding')}
               onRetestPokemon={() => setView('analyze')}

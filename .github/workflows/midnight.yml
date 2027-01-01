@@ -13,3 +13,16 @@ jobs:
           sudo systemctl start postgresql
           sudo -u postgres psql -v ON_ERROR_STOP=1 < tests/rls.sql
       - run: find src -type f
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ripgrep
+          rg -n 'lucide-react|linear-gradient|radial-gradient|backdrop-blur|shadow-(sm|md|lg|xl)|rounded-(lg|xl|2xl|3xl|full)' src && exit 1 || test $? = 1
+      - if: always()
+        run: npm ci && npm run build && npm run lint -- --deny-warnings
