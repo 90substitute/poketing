@@ -33,6 +33,7 @@ jobs:
           sleep 2
           node tests/mobile.mjs
       - uses: actions/upload-artifact@v6
+        if: always()
         with:
           name: mobile-evidence
           path: evidence

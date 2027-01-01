@@ -17,6 +17,14 @@ async function check(label){
  const width=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,...Array.from(document.querySelectorAll('dialog[open]')).map(d=>d.scrollWidth)));
  assert(width<=390,label+' '+width);
  if(!label.startsWith('invalid') && label!=='crop'){
+   const layout=await page.evaluate(()=>Array.from(document.querySelectorAll('.system,article,.pk-lcd,.companions,.axes,.promo,.raised,.share-hint,.rights,.export-image')).map(el=>{
+     const r=el.getBoundingClientRect();
+     return [el.className||el.tagName,...[r.x,r.y,r.width,r.height].map(Math.round),el.scrollWidth-el.clientWidth];
+   }));
+   console.log('LAYOUT',label,JSON.stringify(layout));
+   for(const [,x,,w,,overflow] of layout){
+     assert(x>=0 && x+w<=391 && overflow<=1);
+   }
    await page.screenshot({path:'evidence/'+label+'.png',fullPage:true});
  }
  console.log('PASS',label,width);
@@ -131,7 +139,11 @@ try{
    await click('적용');
    await page.locator('img[alt^="다시 자르기"]').nth(i).waitFor();
  }
- await click('다시 자르기 1');await click('적용');
+ await click('다시 자르기 1');
+ await page.locator('dialog .crop img').evaluate(img=>img.decode());
+ await click('적용');
+ await page.locator('dialog').waitFor({state:'detached'});
+ assert.equal(await page.locator('.photos img').count(),3);
  await testHeight('분석하기');
  await page.evaluate(()=>{
    new MutationObserver(()=>{
@@ -182,6 +194,7 @@ try{
  await button('나도 해보기').waitFor();
  assert.deepEqual(await page.locator('.companions span').allTextContents(),party);
  assert.equal(await page.locator('.dex-entry').innerText(),tag);
+ await artwork('.companions img');
  await check('preview');
  await click('나도 해보기');
  await button('분석하기').waitFor();

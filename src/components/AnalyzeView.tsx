@@ -103,7 +103,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
 
   const handleRunAnalysis = async () => {
     if (!physique || !complete || isAnalyzing) return;
-    const {vibeTemp,vibeEnergy} = mbtiToVibeAxes(type);
+    const {vibeTemp,vibeEnergy} = mbtiToVibeAxes(type, 'uniform');
     if (photos.length === 0) {
       setErrorMessage('얼굴 사진을 1장 이상 업로드해주세요. (최대 3장까지 평균 분석 가능)');
       return;
@@ -163,7 +163,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
  <svg viewBox="0 0 16 16" width="24" height="24" shapeRendering="crispEdges" fill="currentColor">
  <path d="M6 0h4v4H6zM5 9h2v7H5zm4 0h2v7H9z"/><rect x={5-i} y="5" width={6+2*i} height={i===3?4:6}/></svg>{['슬림','표준','탄탄','근육','포근'][i]}</button>)}</div>
  <div className="personality">
-   <div className="line"><label>MBTI</label><b>{letters.map(l=>l||'_').join(' ')}</b></div>
+   <div className="line"><span>MBTI</span><b>{letters.map(l=>l||'_').join(' ')}</b></div>
    <div className="axes">
     {AXES.map((axis,i)=><div role="group" key={axis} aria-label={axis}>
       {Array.from(axis,l=><button key={l} aria-pressed={letters[i]===l}
