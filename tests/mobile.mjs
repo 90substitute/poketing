@@ -16,6 +16,17 @@ const click=name=>button(name).click();
 async function check(label){
  const width=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,...Array.from(document.querySelectorAll('dialog[open]')).map(d=>d.scrollWidth)));
  assert(width<=390,label+' '+width);
+ if(!label.startsWith('invalid') && label!=='crop'){
+   const layout=await page.evaluate(()=>Array.from(document.querySelectorAll('.system,article,.pk-lcd,.companions,.axes,.promo,.raised,.share-hint,.rights,.export-image')).map(el=>{
+     const r=el.getBoundingClientRect();
+     return [el.className||el.tagName,...[r.x,r.y,r.width,r.height].map(Math.round),el.scrollWidth-el.clientWidth];
+   }));
+   console.log('LAYOUT',label,JSON.stringify(layout));
+   for(const [,x,,w,,overflow] of layout){
+     assert(x>=0 && x+w<=391 && overflow<=1);
+   }
+   await page.screenshot({path:'evidence/'+label+'.png',fullPage:true});
+ }
  console.log('PASS',label,width);
 }
 async function testHeight(action){
@@ -55,14 +66,13 @@ async function testHeight(action){
  }
  await slider.press('Home');
  assert.equal(await h.inputValue(),'130');
- assert.match(await page.locator('article').innerText(),/BUCKET: h0_s/);
  await h.fill('175');
- assert.match(await page.locator('article').innerText(),/BUCKET: h2_s/);
  console.log('PASS height',action);
 }
 async function artwork(selector){
  const imgs=page.locator(selector);
  await imgs.first().waitFor();
+ assert.equal(await page.locator('.pk-lcd').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(220, 226, 216)');
  for(const img of await imgs.all()){
    const data=await img.evaluate(async el=>{
      await el.decode();
@@ -75,21 +85,51 @@ async function artwork(selector){
  }
 }
 await page.addInitScript(()=>{
- const prototype=CanvasRenderingContext2D.prototype;
- const original=prototype.drawImage;
- prototype.drawImage=function(source,...args){
-   if(this.canvas.width===1080 && this.canvas.height===1350){
-     window.pngDraw=[source.naturalWidth,this.imageSmoothingEnabled,this.imageSmoothingQuality];
-   }
-   return original.call(this,source,...args);
- };
+  const prototype=CanvasRenderingContext2D.prototype;
+  const original=prototype.drawImage;
+  const print=prototype.fillText;
+  window.cards=[];
+  prototype.drawImage=function(source,...args){
+    if(this.canvas.width===1080)window.cards.push([source.naturalWidth,this.imageSmoothingEnabled,this.imageSmoothingQuality]);
+    return original.call(this,source,...args);
+  };
+  window.printed=[];
+  prototype.fillText=function(t,...args){
+    if(this.canvas.width===1080)window.printed.push(t);
+    return print.call(this,t,...args);
+  };
 });
+const url=process.env.PREVIEW_URL || 'http://localhost:4173/';
+async function follow(selector){
+ const a=page.locator(selector);
+ assert.equal(await a.getAttribute('href'),'https://www.instagram.com/daeta._.m/');
+ assert.equal(await a.getAttribute('target'),'_blank');
+ assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
+ const raised=selector==='.promo'?a.locator('.raised'):a;
+ const colors=await raised.evaluate(el=>{
+   const s=getComputedStyle(el);return [s.borderTopColor,s.borderBottomColor];
+ });
+ assert.notEqual(...colors);
+}
+const requests=[];
+page.on('request',r=>{if(!['GET','HEAD','OPTIONS'].includes(r.method()))requests.push(r.method())});
 try{
- await page.goto('http://localhost:4173/');
- await button('▶ 시작하기').waitFor();
+ await page.goto(url);
+ await button('시작하기').waitFor();
+ await page.evaluate(()=>document.fonts.ready);
+ await page.locator('.creator img').evaluate(img=>img.decode());
+ assert.equal(await page.locator('.brand').innerText(),'POKETING');
+ assert.equal(await page.locator('.system > :last-child').getAttribute('class'),'raised creator');
+ await follow('.creator');
+ await follow('.follow');
+ assert.equal(await page.locator('.follow').innerText(),'대타몽 팔로우');
+ await artwork('.pk-lcd img');
  await check('landing');
- await click('▶ 시작하기');
- await testHeight('분석하기');
+ await click('시작하기');
+ assert(await button('분석하기').isDisabled());
+ for(const l of 'ENTJISFP')await click(l);
+ assert.deepEqual(await page.locator('.axes button[aria-pressed=true]').allTextContents(),['I','S','F','P']);
+ await check('input');
  const face={name:'fixture.jpg',mimeType:'image/jpeg',buffer:readFileSync('/tmp/face.jpg')};
  await page.locator('input[type=file]').setInputFiles([face,face,face]);
  for(let i=0;i<3;i++){
@@ -100,65 +140,91 @@ try{
    await click('적용');
    await page.locator('img[alt^="다시 자르기"]').nth(i).waitFor();
  }
- await click('다시 자르기 1');await click('적용');
- await click('분석하기');
- await button('이미지 저장').waitFor({timeout:60000});
- assert(!(await page.locator('article').innerText()).includes('DEMO'));
- await check('real analysis');
- await artwork('article .pk-lcd img');
- await page.locator('summary').click();
- await artwork('.pk-related img');
- await check('related');
- await page.locator('summary').click();
- await click('이미지 저장');
- const png=page.locator('dialog img');
- await png.evaluate(img=>img.decode());
- assert.equal(await png.evaluate(img=>img.naturalWidth),1080);
- assert.equal(await png.evaluate(img=>img.naturalHeight),1350);
- const [width,smooth,quality]=await page.evaluate(()=>window.pngDraw);
- assert(width>=384 && smooth && quality==='high');
- console.log('PASS PNG source',width,smooth,quality);
- await check('PNG');
- await page.locator('dialog header button').click();
- await click('포켓팅 참여');await click('데모 로그인');
- await page.getByPlaceholder('닉네임').fill('테스터');
- await page.getByPlaceholder('@username').fill('Sample_01');
- await page.getByRole('checkbox').check();
- assert.equal(await page.getByPlaceholder('@username').inputValue(),'@sample_01');
- await testHeight('프로필 저장');
- await page.getByLabel('키(cm)',{exact:true}).fill('230');
- await check('onboarding');
- await click('프로필 저장');
- await button('♥ 하트').waitFor();
- await artwork('article .pk-lcd img');
- const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('poketing_demo_state_v1')).myProfile);
- assert.equal(saved.height_cm,230);
- assert.equal(saved.physique_bucket,'h2_s1');
- await check('matching');
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('poketing_demo_state_v1')).myProfile.feature_vector),null);
- for(let i=0;i<10;i++){
-   await click('♥ 하트');
-   await page.waitForTimeout(250);
-   if(await page.locator('dialog[open]').count())break;
- }
- await page.getByText('인스타 열기').waitFor();
- await artwork('dialog .pk-lcd img');
- await check('mutual');
- await page.context().grantPermissions(['clipboard-read','clipboard-write']);
- await click('ID 복사');
- await page.locator('dialog').getByText('복사 완료',{exact:false}).waitFor();
- assert.equal(await page.locator('dialog a').getAttribute('href'),'https://instagram.com/'+(await page.evaluate(()=>navigator.clipboard.readText())).slice(1));
- await page.locator('dialog').getByText('신고',{exact:true}).click();
- await page.locator('dialog').getByText('차단',{exact:true}).click();
+ await click('다시 자르기 1');
+ await page.locator('dialog .crop img').evaluate(img=>img.decode());
+ await click('적용');
  await page.locator('dialog').waitFor({state:'detached'});
- await check('blocked');
- await page.locator('summary').click();
- await click('매칭 노출 끄기');await click('매칭 노출 켜기');await click('즉시 탈퇴');
- await button('▶ 시작하기').waitFor();
- assert.equal(await page.evaluate(()=>localStorage.getItem('poketing_demo_state_v1')),null);
- await check('deleted');
+ assert.equal(await page.locator('.photos img').count(),3);
+ await testHeight('분석하기');
+ await page.evaluate(()=>{
+   new MutationObserver(()=>{
+     if(document.querySelector('[role=progressbar] .pk-meter'))window.sawBar=true;
+   }).observe(document.body,{childList:true,subtree:true});
+ });
+ await click('분석하기');
+ await button('스토리 저장 (9:16)').waitFor({timeout:60000});
+ assert(await page.evaluate(()=>window.sawBar));
+ await artwork('.pk-lcd img');
+ await artwork('.companions img');
+ await follow('.promo');
+ assert.equal(await page.locator('.promo img').count(),0);
+ assert.equal(await page.locator('.promo > span').first().innerText(),'재밌으셨다면 제작자 인스타 팔로우 부탁드립니다.');
+ const party=await page.locator('.companions span').allTextContents();
+ assert.equal(new Set(party).size,5);
+ const tag=await page.locator('.dex-entry').innerText();
+ assert(tag.length>0);
+ assert((await page.locator('.dex-entry').boundingBox()).height<=60);
+ await check('result');
+ assert(await page.locator('.promo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+ for(const [mode,name,height] of [['story','스토리 저장 (9:16)',1920],['feed','피드 저장 (4:5)',1350]]){
+   await page.evaluate(()=>{window.cards=[];window.printed=[]});
+   await click(name);
+   const png=page.locator('dialog img');
+   await png.evaluate(img=>img.decode());
+   assert.deepEqual(await png.evaluate(i=>[i.naturalWidth,i.naturalHeight]),[1080,height]);
+   const {cards,printed}=await page.evaluate(()=>({cards:window.cards,printed:window.printed}));
+   assert.equal(cards.length,6);
+   assert(cards.every(([w,s,q])=>w>=384 && s && q==='high'));
+   assert(printed.includes('MADE BY @daeta._.m'));
+   for(const p of party)assert(printed.includes(p));
+   assert(printed.join('').replaceAll(' ','').includes(tag.replaceAll(' ','')));
+   if(mode==='story')assert(await png.evaluate(img=>{
+     const c=document.createElement('canvas');
+     c.width=1080;c.height=1920;
+     const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+     return [0,1700].every(y=>ctx.getImageData(0,y,1080,220).data.every((v,i)=>i%4===3||v<=66));
+   }));
+   await check(mode);
+   await page.locator('dialog header button').click();
+ }
+ // Simulate a missing thumbnail on export. Other five images should still be rendered.
+ await page.evaluate(()=>{
+   window.cards=[];
+   const original=window.fetch;
+   const missing=document.querySelector('.companions img').src;
+   window.fetch=(input,init)=>{
+     if(input===missing){
+       window.fetch=original;
+       return Promise.reject(new Error('Fixture: missing artwork'));
+     }
+     return original(input,init);
+   };
+ });
+ await click('피드 저장 (4:5)');
+ await page.locator('dialog img').evaluate(img=>img.decode());
+ assert.equal(await page.evaluate(()=>window.cards.length),5);
+ assert(await page.getByText('불러오지 못한 그림은 도감 번호로 표시했어요.').isVisible());
+ await page.locator('dialog header button').click();
+ console.log('PASS partial image fallback');
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+ await click('링크 복사');
+ const link=await page.evaluate(()=>navigator.clipboard.readText());
+ assert.match(link,/#\/\?share=\d+&sync=\d+&bucket=h[0-2]_s[0-4]$/);
+ await page.goto(link);
+ await page.reload();
+ await button('나도 해보기').waitFor();
+ assert.deepEqual(await page.locator('.companions span').allTextContents(),party);
+ assert.equal(await page.locator('.dex-entry').innerText(),tag);
+ await artwork('.companions img');
+ await check('preview');
+ await click('나도 해보기');
+ await button('분석하기').waitFor();
+ await page.goto(url+'?debug=1');
+ await page.locator('#developer-debug-panel').waitFor();
+ assert.deepEqual(requests,[]);
  assert.deepEqual(errors,[]);
+ console.log('PASS original photos in memory only, MBTI, loading, promo, five matches, PNG, preview, debug');
 }finally{
- console.log(errors,await page.locator('body').innerText());
+ console.log(errors);
  await browser.close();
 }

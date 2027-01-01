@@ -1,22 +1,19 @@
-import {ROSTER} from '../data/roster';
-import {CreatorPromoBar} from './CreatorPromoBar';
-import {LCD,Window} from './Pixel';
-interface LandingViewProps {
-  isDemoMode: boolean;
-  isSignedIn: boolean;
-  hasProfile: boolean;
-  onStartTest: () => void;
-  onOpenDating: () => void;
-}
+import { ROSTER } from '../data/roster';
+import { LCD, Window } from './Pixel';
+import { Arrow, CreatorPromoBar } from './CreatorPromoBar';
 
-
-export function LandingView({onStartTest,onOpenDating,isSignedIn,hasProfile}:LandingViewProps){
- return <div className="pk-view-stack"><Window title="POKETING.EXE">
- <div className="splash"><LCD species={ROSTER.species[448]}/><h1>POKETING</h1></div>
- <div><h2>첫인상은 포켓몬으로.</h2><p>사진 대신 닮은 포켓몬으로 만나는 소개팅.</p></div>
- <div className="pk-row"><button className="pk-action" onClick={onStartTest}>▶ 시작하기</button>
- <button onClick={onOpenDating}>{hasProfile?'매칭 보기':isSignedIn?'참여하기':'로그인'}</button></div>
- <small><b>■</b> 사진은 이 기기에서만 분석하고 저장하지 않아요.</small>
- </Window>
- <CreatorPromoBar variant="taskbar"/></div>
+export function LandingView({start}:{start:()=>void}){
+  return <div className="stack landing">
+    <Window title="POKETING.EXE">
+      <div className="splash">
+        <LCD species={ROSTER.species[448]}/>
+        <h1>POKETING</h1>
+      </div>
+      <p>사진으로 찾는 내 닮은 포켓몬 &amp; 찰떡 상성</p>
+      <button className="pk-action start" onClick={start}><Arrow/>시작하기</button>
+      <small><b>■</b> 사진은 이 기기에서만 분석하고 저장하지 않아요.</small>
+    </Window>
+    <CreatorPromoBar compact/>
+    <small className="rights">비공식 팬 프로젝트 · Pokémon 및 캐릭터 권리는 원저작권자에게 있습니다</small>
+  </div>;
 }

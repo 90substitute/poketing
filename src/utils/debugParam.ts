@@ -1,8 +1,4 @@
-/**
- * Parses a boolean query flag (e.g. debug=1 or mockups=1) from BOTH
- * window.location.search AND hash query string (e.g. ?mockups=1 or #/?mockups=1)
- * for GitHub Pages static routing compatibility.
- */
+// Accept ?debug=1 on a regular URL or a static hash route.
 function hasQueryFlag(paramName: string, expectedValue = '1'): boolean {
   if (typeof window === 'undefined') return false;
 
@@ -23,6 +19,3 @@ export function isDebugEnabledInUrl(): boolean {
   return hasQueryFlag('debug', '1');
 }
 
-export function isMockupsEnabledInUrl(): boolean {
-  return hasQueryFlag('mockups', '1');
-}

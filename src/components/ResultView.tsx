@@ -1,38 +1,107 @@
-import {useState} from 'react';
-import {resultPng} from '../utils/shareCard';
-import type {MatchAnalysisResult} from '../types/poketing';
-import {CreatorPromoBar} from './CreatorPromoBar';
-import {Window,Modal,Meter,LCD,Artwork} from './Pixel';
+import { useState } from 'react';
+import type { MatchAnalysisResult, PokemonSpecies } from '../types/poketing';
+import { resultPng, type CardFormat } from '../utils/shareCard';
+import { shareUrl } from '../utils/shareLink';
+import { CreatorPromoBar } from './CreatorPromoBar';
+import { Window, Modal, Meter, LCD, Artwork } from './Pixel';
 
-export function ResultView({result,onRetest,onJoinPoketing}:{result:MatchAnalysisResult;onRetest:()=>void;onJoinPoketing:()=>void}){
- const [png,set]=useState('');
- const [error,fail]=useState('');
- const {species,syncRate}=result.topMatch;
- const title='RESULT_NO'+String(species.id).padStart(3,'0');
- async function share(){
-   try{
-    const blob=await (await fetch(png)).blob();
-    const files=[new File([blob],title+'.png',{type:'image/png'})];
-    if(!navigator.canShare?.({files}))throw Error();
-    await navigator.share({files});
-   }catch{fail('공유가 어려우면 이미지를 길게 눌러 저장해 주세요.')}
- }
- return <div className="pk-view-stack"><Window title={title+'.DAT'} back={onRetest}>
- <LCD species={species}/>
- <div className="pk-name"><div><small>No.{species.id} · {result.isDemoVector?'DEMO':'분석 완료'}</small><h2>{species.koName}</h2></div>
- <div><small>일치율</small><strong>{syncRate}%</strong></div></div>
- <div><b>{result.impressionSummary.summaryBadge}</b>
- {result.radarAxes.slice(0,3).map(a=><div key={a.key} className="pk-stat">{a.label}<Meter value={a.score}/>{Math.round(a.score)}</div>)}
- <p>{result.rationaleSentences.join(' ')}</p>
- <details><summary>다른 닮은꼴과 잘 맞는 포켓몬</summary>
- {result.subCharms.map(m=><div className="pk-related" key={m.rank}><Artwork species={m.species} size={56}/><span>{m.species.koName} · {m.syncRate}%</span></div>)}
- {result.compatiblePokemon.map(m=><div className="pk-related" key={m.species.id}><Artwork species={m.species} size={56}/><span>{m.species.koName} · {m.reason}</span></div>)}</details></div>
- <div className="pk-row"><button onClick={()=>{fail('');resultPng(result).then(set).catch(()=>fail('이미지 로딩을 확인해 주세요.'))}}>이미지 저장</button>
- <button className="pk-action" onClick={onJoinPoketing}>포켓팅 참여</button></div>
- {!png&&error}
- {png&&<Modal title={title+'.PNG'} close={()=>{set('');fail('')}}>
- <img src={png} alt="결과 카드"/><small>{error||'이미지를 길게 눌러 저장'}</small>
- <div className="pk-row"><a download={title+'.png'} href={png}>PNG 다운로드</a><button onClick={share}>공유</button></div></Modal>}
- </Window>
- <CreatorPromoBar variant="result"/></div>
+interface Props {
+  card: {species:PokemonSpecies; syncRate:number; compatible:PokemonSpecies[]};
+  result?: MatchAnalysisResult;
+  restart:()=>void;
+}
+
+export function ResultView({card, result, restart}:Props) {
+  const {species,syncRate,compatible}=card;
+  const dex=String(species.id).padStart(3,'0');
+  const title='RESULT_NO'+dex;
+  const [file,setFile]=useState<{src:string;name:string;missing:boolean}|null>(null);
+  const [busy,setBusy]=useState<CardFormat|null>(null);
+  const [note,setNote]=useState('');
+  const [link,setLink]=useState('');
+
+  async function save(format: CardFormat) {
+    if (!result || busy) return;
+    setNote('');
+    setBusy(format);
+    try {
+      const image=await resultPng(result,format);
+      setFile({...image,name:title+'_'+format+'.png'});
+    } catch {
+      setNote('이미지를 만들지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function copy() {
+    if (!result) return;
+    const url=shareUrl(result);
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote('링크를 복사했어요.');
+    } catch {
+      setLink(url);
+    }
+  }
+
+  async function share() {
+    if (!file) return;
+    try {
+      const binary=atob(file.src.split(',')[1]);
+      const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+      const files=[new File([bytes],file.name,{type:'image/png'})];
+      if (!navigator.canShare?.({files})) throw Error();
+      await navigator.share({files});
+    } catch (err) {
+      if (!(err instanceof Error && err.name==='AbortError')) setNote('이 브라우저에서는 이미지를 길게 눌러 저장해 주세요.');
+    }
+  }
+
+  return <div className="stack result">
+    <Window title={title+'.DAT'} back={restart}>
+      <LCD species={species} size={156}/>
+      <div>
+        <div className="pk-name">
+          <div><small>No.{dex}</small><h2>{species.koName}</h2></div>
+          <div><small>일치율</small><strong>{syncRate}%</strong></div>
+        </div>
+        {result && <>
+          <b className="impression">{result.impressionSummary.summaryBadge}</b>
+          {result.radarAxes.slice(0,3).map(a=><div key={a.key} className="pk-stat">
+            {a.label}<Meter value={a.score}/>{a.score}
+          </div>)}
+        </>}
+        <p className="dex-entry">{species.tagline}</p>
+      </div>
+      <div className="companions">
+        <h3>잘 맞는 포켓몬</h3>
+        <ul>{compatible.map(p=><li key={p.id}>
+          <Artwork species={p} size={56}/><span>{p.koName}</span>
+        </li>)}</ul>
+      </div>
+      {result ? <div>
+        <div className="commands">
+          <button className="pk-action" disabled={!!busy} onClick={()=>save('story')}>스토리 저장 (9:16)</button>
+          <button disabled={!!busy} onClick={()=>save('feed')}>피드 저장 (4:5)</button>
+          <button onClick={copy}>링크 복사</button>
+          <button onClick={restart}>다시하기</button>
+        </div>
+        <small className="share-hint" role="status">{busy?'카드 만드는 중…':note||'링크에는 포켓몬 번호, 일치율, 체격 코드가 포함돼요.'}</small>
+      </div> : <button className="pk-action" onClick={restart}>나도 해보기</button>}
+    </Window>
+    <CreatorPromoBar/>
+    {link && <Modal title="SHARE.URL" close={()=>setLink('')}>
+      <label>주소를 길게 눌러 복사해 주세요.
+        <input readOnly value={link} onFocus={e=>e.target.select()} onClick={e=>e.currentTarget.select()}/>
+      </label>
+    </Modal>}
+    {file && <Modal title={file.name} close={()=>{setFile(null);setNote('')}}>
+      <img className="export-image" src={file.src} alt="결과 카드"/>
+      <small>{note||'이미지를 길게 눌러 저장'}</small>
+      {file.missing && <small>불러오지 못한 그림은 도감 번호로 표시했어요.</small>}
+      <div className="pk-row"><a download={file.name} href={file.src}>PNG 다운로드</a>
+        <button onClick={share}>공유</button></div>
+    </Modal>}
+  </div>;
 }
