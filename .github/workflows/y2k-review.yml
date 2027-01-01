@@ -1,36 +1,53 @@
-name: Check hosted Y2K preview
+name: Render verified Midnight snapshot
 on:
   push:
     branches: [design/dark-y2k-lab]
 permissions:
-  contents: read
+  actions: read
+  contents: write
 jobs:
-  hosted:
+  snapshot:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53133486568
+          name: midnight-web
+          path: midnight
       - run: |
-          npm install playwright
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f midnight
+          git commit -m 'Preview Midnight mobile build [skip ci]'
+          git push origin HEAD:refs/heads/design/dark-y2k-lab
+          echo "PREVIEW=https://raw.githack.com/90substitute/poketing/$(git rev-parse HEAD)/midnight/index.html" >> "$GITHUB_ENV"
+  confirm:
+    needs: snapshot
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: design/dark-y2k-lab
+          persist-credentials: false
+      - run: |
+          export PREVIEW="https://raw.githack.com/90substitute/poketing/$(git rev-parse HEAD)/midnight/index.html"
+          echo "$PREVIEW"
+          npm install --no-save playwright
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           const b=await chromium.launch({channel:'chrome'});
           const p=await b.newPage({viewport:{width:390,height:844}});
-          p.on('pageerror',e=>console.log(e.message));
-          p.on('console',m=>console.log(m.text().slice(0,200)));
-          p.on('response',r=>console.log(r.status(),r.url().slice(0,160)));
-          for(const host of ['raw.githack.com','rawcdn.githack.com']){
-            const url='https://raw.githack.com/90substitute/poketing/21dcd20f8280a13945e6f861f36a637fa9a5258b/y2k-preview/index.html?mockups=1'.replace('raw.githack.com',host);
-            try {
-              await p.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
-              console.log((await p.locator('body').innerText()).slice(0,450));
-              const proceed=p.getByText(/^(continue|proceed|open|visit|view|go to (site|page|file|url))/i).first();
-              if(await proceed.isVisible()) await proceed.click({timeout:5000});
-              await p.locator('article header').filter({hasText:'RESULT_NO448.DAT'}).waitFor({timeout:9000});
-              await p.waitForFunction(()=>document.querySelector('.pk-lcd img')?.naturalWidth>0,null,{timeout:9000});
-              console.log('Confirmed',p.url(),await p.locator('article').innerText());
-              await b.close();
-              process.exit(0);
-            } catch(e){ console.log(e.message, (await p.content()).slice(-500)); }
-          }
+          await p.goto(process.env.PREVIEW,{waitUntil:'domcontentloaded'});
+          const open=p.getByText('Open the page',{exact:true});
+          if(await open.isVisible())await open.click();
+          await p.waitForFunction(()=>document.querySelector('.pk-lcd img')?.naturalWidth>0);
+          console.log(await p.locator('body').innerText());
+          await p.getByText('▶ 시작하기').click();
+          await p.getByText('분석하기',{exact:true}).waitFor();
+          console.log('Confirmed',p.url());
           await b.close();
-          process.exit(1);
           JS
