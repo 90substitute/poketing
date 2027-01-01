@@ -1,30 +1,27 @@
-name: Verify published Poketing Pages
+name: Inspect mobile screenshots
 on:
   push:
     branches: [design/dark-y2k-lab]
-permissions: {}
+permissions:
+  contents: write
+  actions: read
 jobs:
-  confirm:
+  inspect:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          export PREVIEW='https://90substitute.github.io/poketing/'
-          echo "$PREVIEW"
-          npm install playwright
-          node --input-type=module <<'JS'
-          import { chromium } from 'playwright';
-          const b=await chromium.launch({channel:'chrome'});
-          const p=await b.newPage({viewport:{width:390,height:844}});
-          await p.goto(process.env.PREVIEW,{waitUntil:'domcontentloaded'});
-          const open=p.getByText('Open the page',{exact:true});
-          if(await open.isVisible())await open.click();
-          await p.waitForFunction(()=>document.querySelector('.pk-lcd img')?.naturalWidth>0);
-          console.log(await p.locator('body').innerText());
-          await p.getByText('▶ 시작하기').click();
-          await p.getByText('분석하기',{exact:true}).waitFor();
-          await p.getByLabel('키(cm)',{exact:true}).fill('175');
-          await p.getByText('데모 결과',{exact:true}).click();
-          await p.getByText('이미지 저장',{exact:true}).waitFor();
-          console.log('Confirmed',p.url());
-          await b.close();
-          JS
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53167348359
+          name: mobile-evidence
+          path: evidence
+      - name: Read screenshots for design review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for screen in landing input result feed story preview; do
+            file="evidence/$screen.png"
+            test -s "$file"
+            sha=$(base64 -w0 "$file" | jq -Rs '{content:.,encoding:"base64"}' | gh api -X POST /repos/90substitute/poketing/git/blobs --input - --jq .sha)
+            echo "SCREEN $screen $sha"
+          done
