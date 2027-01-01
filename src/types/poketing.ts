@@ -7,7 +7,7 @@ export type FaceShape = 'round' | 'oval' | 'vline' | 'angular' | 'long';
 export type EyeType = 'puppy' | 'cat' | 'sharp' | 'gentle';
 export type MouthVibe = 'cute' | 'neutral' | 'wide';
 export type PhysiqueBucketKey = `h${HeightTier}_s${SilhouetteType}`;
-export type ContactType = 'openkakao' | 'instagram';
+export type ContactType = 'instagram';
 
 export type FeatureVector8 = [
   number,
@@ -162,6 +162,7 @@ export interface MatchAnalysisResult {
 }
 
 export interface DatingProfile {
+  is_active?: boolean;
   id: string;
   nickname: string;
   gender: Gender;
@@ -177,7 +178,7 @@ export interface DatingProfile {
   pokemon_name: string;
   pokemon_sync_rate: number;
   sub_cluster: SubCluster;
-  feature_vector: number[];
+  feature_vector: number[] | null;
   preferred_height_tiers: HeightTier[];
   preferred_silhouettes: SilhouetteType[];
   preferred_subclusters: SubCluster[];
@@ -191,14 +192,12 @@ export interface PrivateContact {
 }
 
 export interface RecommendedMatch {
-  profile: DatingProfile;
+  profile: Pick<DatingProfile,'id'|'nickname'|'age'|'region'|'bio'|'physique_bucket'|'pokemon_id'|'pokemon_name'>;
   match_score: number;
-  s_a_to_b: number;
-  s_b_to_a: number;
 }
 
 export interface MutualMatch {
-  profile: DatingProfile;
+  profile: Pick<DatingProfile,'id'|'nickname'|'age'|'region'|'bio'|'physique_bucket'|'pokemon_id'|'pokemon_name'>;
   contact_type: ContactType;
   contact_value: string;
   match_score: number;
@@ -206,6 +205,7 @@ export interface MutualMatch {
 }
 
 export interface ProfileRegistrationInput {
+  height_cm: number;
   nickname: string;
   gender: Gender;
   seeking_gender: SeekingGender;

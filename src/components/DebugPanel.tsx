@@ -1,15 +1,4 @@
-import {
-  Bug,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Download,
-  FolderUp,
-  Loader2,
-  XCircle,
-} from 'lucide-react';
+
 import { useRef, useState } from 'react';
 import { ALL_BUCKET_KEYS, ROSTER } from '../data/roster';
 import {
@@ -209,7 +198,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
   return (
     <aside
       id="developer-debug-panel"
-      className="mx-auto my-4 max-w-[480px] overflow-hidden rounded-2xl border border-[#2C313D] bg-[#161922] text-[#E6E9F0] shadow-xl"
+      className="mx-auto my-4 max-w-[480px] overflow-hidden  border border-[#2C313D] bg-[#161922] text-[#E6E9F0] "
     >
       {/* Header Bar */}
       <button
@@ -218,27 +207,27 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
         className="flex w-full cursor-pointer items-center justify-between bg-[#1F2430] px-4 py-3 text-left"
       >
         <div className="flex items-center gap-2">
-          <Bug className="h-4 w-4 text-[#FF8A80]" />
+          <span>■</span>
           <span className="font-mono-num text-[11.5px] font-bold tracking-wide text-white">
             DEV CALIBRATION &amp; ROSTER AUDIT (?debug=1)
           </span>
         </div>
         <div className="flex items-center gap-2">
           {allAuditPass ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#163B2C] px-2 py-0.5 text-[10px] font-bold text-[#6CE4A6]">
-              <CheckCircle2 className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1  bg-[#163B2C] px-2 py-0.5 text-[10px] font-bold text-[#6CE4A6]">
+              <span>■</span>
               15×64 PASS
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#4A1C1C] px-2 py-0.5 text-[10px] font-bold text-[#FF8A80]">
-              <XCircle className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1  bg-[#4A1C1C] px-2 py-0.5 text-[10px] font-bold text-[#FF8A80]">
+              <span>×</span>
               CHECK
             </span>
           )}
           {isOpen ? (
-            <ChevronUp className="h-4 w-4 text-[#9BA3B5]" />
+            <span>▲</span>
           ) : (
-            <ChevronDown className="h-4 w-4 text-[#9BA3B5]" />
+            <span>▼</span>
           )}
         </div>
       </button>
@@ -246,11 +235,11 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
       {isOpen && (
         <div className="p-4">
           {/* Tabs */}
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#0F1118] p-1 text-[11px] font-bold">
+          <div className="grid grid-cols-4 gap-1  bg-[#0F1118] p-1 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setTab('vectors')}
-              className={`cursor-pointer rounded-lg py-1.5 ${
+              className={`cursor-pointer  py-1.5 ${
                 tab === 'vectors' ? 'bg-[#2C3242] text-white' : 'text-[#8C95AA]'
               }`}
             >
@@ -259,7 +248,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
             <button
               type="button"
               onClick={() => setTab('bucket64')}
-              className={`cursor-pointer rounded-lg py-1.5 ${
+              className={`cursor-pointer  py-1.5 ${
                 tab === 'bucket64' ? 'bg-[#2C3242] text-white' : 'text-[#8C95AA]'
               }`}
             >
@@ -268,7 +257,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
             <button
               type="button"
               onClick={() => setTab('audit15')}
-              className={`cursor-pointer rounded-lg py-1.5 ${
+              className={`cursor-pointer  py-1.5 ${
                 tab === 'audit15' ? 'bg-[#2C3242] text-white' : 'text-[#8C95AA]'
               }`}
             >
@@ -278,7 +267,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
               id="tab-debug-batch-calibration"
               type="button"
               onClick={() => setTab('batchCalib')}
-              className={`cursor-pointer rounded-lg py-1.5 ${
+              className={`cursor-pointer  py-1.5 ${
                 tab === 'batchCalib' ? 'bg-[#E5483F] text-white' : 'text-[#FFB4A8]'
               }`}
             >
@@ -290,13 +279,13 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
           {tab === 'vectors' && (
             <div className="mt-3 space-y-3">
               {!analysis ? (
-                <p className="rounded-xl bg-[#1E222E] p-3 text-[12px] text-[#9BA3B5]">
+                <p className=" bg-[#1E222E] p-3 text-[12px] text-[#9BA3B5]">
                   아직 분석 결과가 없습니다. 얼굴 분석(또는 샘플 벡터 체험)을 실행하면 1단계
                   체격 버킷 및 2단계 10차원 x/z 벡터가 여기에 표시됩니다.
                 </p>
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#1E222E] p-3 font-mono-num text-[11px]">
+                  <div className="grid grid-cols-2 gap-2  bg-[#1E222E] p-3 font-mono-num text-[11px]">
                     <div>
                       <span className="text-[#8C95AA]">bucketKey:</span>{' '}
                       <strong className="text-[#FF8A80]">{analysis.physique.bucketKey}</strong>
@@ -313,7 +302,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                     </div>
                   </div>
 
-                  <div className="max-h-72 overflow-auto rounded-xl border border-[#2A3040]">
+                  <div className="max-h-72 overflow-auto  border border-[#2A3040]">
                     <table className="w-full text-left font-mono-num text-[11px]">
                       <thead className="sticky top-0 bg-[#1F2430] text-[#9BA3B5]">
                         <tr>
@@ -374,7 +363,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
           {tab === 'bucket64' && (
             <div className="mt-3">
               {!analysis ? (
-                <p className="rounded-xl bg-[#1E222E] p-3 text-[12px] text-[#9BA3B5]">
+                <p className=" bg-[#1E222E] p-3 text-[12px] text-[#9BA3B5]">
                   분석 실행 후 현재 버킷의 64종 전체 거리·바이어스·코사인·일치율 순위표가 표시됩니다.
                 </p>
               ) : (
@@ -383,7 +372,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                     Bucket <strong className="text-white">{analysis.physique.bucketKey}</strong> ·{' '}
                     raw = 0.45·rbf + 0.55·cos · bias∈[-1,+1]
                   </p>
-                  <div className="max-h-80 overflow-auto rounded-xl border border-[#2A3040]">
+                  <div className="max-h-80 overflow-auto  border border-[#2A3040]">
                     <table className="w-full text-left font-mono-num text-[10px]">
                       <thead className="sticky top-0 bg-[#1F2430] text-[#9BA3B5]">
                         <tr>
@@ -432,7 +421,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
           {/* Tab 3: Global 15-Bucket Roster Audit */}
           {tab === 'audit15' && (
             <div className="mt-3 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-[#1E222E] px-3 py-2 font-mono-num text-[10.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-1  bg-[#1E222E] px-3 py-2 font-mono-num text-[10.5px]">
                 <span>
                   Seed: <strong className="text-white">{ROSTER.totalSpecies}종</strong>
                 </span>
@@ -444,7 +433,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                 </span>
               </div>
 
-              <div className="max-h-80 overflow-auto rounded-xl border border-[#2A3040]">
+              <div className="max-h-80 overflow-auto  border border-[#2A3040]">
                 <table className="w-full text-left font-mono-num text-[10.5px]">
                   <thead className="sticky top-0 bg-[#1F2430] text-[#9BA3B5]">
                     <tr>
@@ -506,7 +495,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
           {/* Tab 4: In-Browser 50-Photo Batch Calibrator */}
           {tab === 'batchCalib' && (
             <div id="batch-calibrator-section" className="mt-3 space-y-3">
-              <div className="rounded-xl bg-[#1E222E] p-3 text-[11.5px] leading-relaxed text-[#C7CDD9]">
+              <div className=" bg-[#1E222E] p-3 text-[11.5px] leading-relaxed text-[#C7CDD9]">
                 <p className="font-bold text-white">[실측 캘리브레이션 배치 도구]</p>
                 <p className="mt-1 text-[#9BA3B5]">
                   로컬 폴더의 정면 얼굴 사진 10~100장을 한 번에 선택/드롭하면 브라우저
@@ -555,7 +544,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                     batchInputRef.current?.click();
                   }
                 }}
-                className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
+                className={`flex cursor-pointer flex-col items-center justify-center gap-1.5  border-2 border-dashed px-4 py-5 text-center transition-colors ${
                   isDragOver
                     ? 'border-[#E5483F] bg-[#2D1F24]'
                     : 'border-[#384052] bg-[#1A1E29] hover:border-[#6CE4A6]'
@@ -563,12 +552,12 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
               >
                 {isBatchRunning ? (
                   <>
-                    <Loader2 className="h-5 w-5 animate-spin text-[#6CE4A6]" />
+                    <span>■</span>
                     <p className="font-mono-num text-[12px] font-bold text-white">
                       분석 중 {batchProgress.done} / {batchProgress.total}장 (통과{' '}
                       {batchProgress.accepted} · 제외 {batchProgress.rejected})
                     </p>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#0F1118]">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden  bg-[#0F1118]">
                       <div
                         className="h-full bg-[#6CE4A6] transition-all"
                         style={{
@@ -583,7 +572,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                   </>
                 ) : (
                   <>
-                    <FolderUp className="h-5 w-5 text-[#7FD4FF]" />
+                    <span>열기</span>
                     <p className="text-[12px] font-bold text-white">
                       정면 얼굴 사진 10~100장 다중 선택 또는 드래그앤드롭
                     </p>
@@ -595,7 +584,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
               </div>
 
               {batchError && (
-                <p className="rounded-xl bg-[#3A1E22] px-3 py-2 text-[11.5px] text-[#FF9B95]">
+                <p className=" bg-[#3A1E22] px-3 py-2 text-[11.5px] text-[#FF9B95]">
                   {batchError}
                 </p>
               )}
@@ -603,7 +592,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
               {batchReport && (
                 <div className="space-y-3">
                   {/* Gate summary */}
-                  <div className="flex items-center justify-between rounded-xl bg-[#163B2C]/60 px-3 py-2 font-mono-num text-[11px] text-[#6CE4A6]">
+                  <div className="flex items-center justify-between  bg-[#163B2C]/60 px-3 py-2 font-mono-num text-[11px] text-[#6CE4A6]">
                     <span>
                       유효 샘플: <strong>{batchReport.acceptedVectors.length}장</strong> / 전체{' '}
                       {batchReport.totalFiles}장
@@ -612,7 +601,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                   </div>
 
                   {/* 8-Axis Trimmed mu/sigma Table */}
-                  <div className="max-h-56 overflow-auto rounded-xl border border-[#2A3040]">
+                  <div className="max-h-56 overflow-auto  border border-[#2A3040]">
                     <table className="w-full text-left font-mono-num text-[10px]">
                       <thead className="sticky top-0 bg-[#1F2430] text-[#9BA3B5]">
                         <tr>
@@ -651,24 +640,24 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                     <button
                       type="button"
                       onClick={handleDownloadCalibrationJson}
-                      className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#E5483F] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#CE3B32]"
+                      className="flex cursor-pointer items-center justify-center gap-1.5  bg-[#E5483F] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#CE3B32]"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <span>저장</span>
                       calibration.generated.json 저장
                     </button>
                     <button
                       type="button"
                       onClick={handleCopyCalibrationJson}
-                      className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#384052] bg-[#1F2430] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#2C3242]"
+                      className="flex cursor-pointer items-center justify-center gap-1.5  border border-[#384052] bg-[#1F2430] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#2C3242]"
                     >
                       {copiedJson ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#6CE4A6]" />
+                          <span>■</span>
                           JSON 복사됨
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3.5 w-3.5" />
+                          <span>복사</span>
                           JSON 복사
                         </>
                       )}
@@ -677,7 +666,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
 
                   {/* Real-Sample Pokemon Distribution Preview */}
                   {batchDistribution && (
-                    <div className="rounded-xl border border-[#2A3040] bg-[#1A1E29] p-3">
+                    <div className=" border border-[#2A3040] bg-[#1A1E29] p-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] font-bold text-white">
                           실측 포켓몬 출현 분포 ({batchDistribution.uniqueCount}종 분산 /{' '}
@@ -689,7 +678,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                           onChange={(e) =>
                             setSelectedSimBucket(e.target.value as PhysiqueBucketKey)
                           }
-                          className="font-mono-num rounded-lg border border-[#384052] bg-[#0F1118] px-2 py-1 text-[10.5px] text-white"
+                          className="font-mono-num  border border-[#384052] bg-[#0F1118] px-2 py-1 text-[10.5px] text-white"
                         >
                           {ALL_BUCKET_KEYS.map((bk) => (
                             <option key={bk} value={bk}>

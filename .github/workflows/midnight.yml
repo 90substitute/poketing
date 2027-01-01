@@ -1,0 +1,40 @@
+name: Midnight review
+on:
+  push:
+    branches: [feat/midnight-instagram]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 < tests/rls.sql
+      - run: find src -type f
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: |
+          command -v rg || sudo apt-get install -y ripgrep
+          rg -n 'pixelateArtworkTo64|pixelSpriteCache|pixelated|lucide-react|linear-gradient|radial-gradient|backdrop-blur|shadow-(sm|md|lg|xl)|rounded-(lg|xl|2xl|3xl|full)' src && exit 1 || test $? = 1
+      - if: always()
+        run: npm ci && npm run build && npm run lint -- --deny-warnings
+      - name: Mobile flow
+        run: |
+          npm install --no-save playwright
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png -o /tmp/astro.png
+          python -m pip install pillow
+          python -c "from PIL import Image; Image.open('/tmp/astro.png').convert('RGB').crop((145,32,305,192)).resize((640,640)).save('/tmp/face.jpg',quality=96)"
+          npm run preview &
+          sleep 2
+          node tests/mobile.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: midnight-web
+          path: dist

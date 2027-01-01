@@ -1,3 +1,5 @@
+import { resolvePhysiqueGate } from '../engine/physiqueGate';
+import { validHeight, HEIGHT_ERROR } from '../utils/height';
 import { ROSTER } from '../data/roster';
 import type {
   ContactType,
@@ -132,8 +134,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [1, 2],
     preferred_silhouettes: [1, 2, 3, 4],
     preferred_subclusters: ['sharp', 'chic', 'warm'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoGardevoir',
+    contact_type: 'instagram',
+    contact_value: '@demo_gardevoir',
     preLikedUser: true,
   },
   {
@@ -172,8 +174,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [0, 1, 2],
     preferred_silhouettes: [2, 3, 1],
     preferred_subclusters: ['sharp', 'warm', 'chic'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoMeowscarada',
+    contact_type: 'instagram',
+    contact_value: '@demo_meowscarada',
     preLikedUser: true,
   },
   {
@@ -212,8 +214,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [2, 1],
     preferred_silhouettes: [2, 3, 1],
     preferred_subclusters: ['warm', 'sharp', 'cute'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoMilotic',
+    contact_type: 'instagram',
+    contact_value: '@demo_milotic',
     preLikedUser: false,
   },
   {
@@ -252,8 +254,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [0, 1, 2],
     preferred_silhouettes: [0, 1, 2],
     preferred_subclusters: ['cute', 'chic', 'warm'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoLucario',
+    contact_type: 'instagram',
+    contact_value: '@demo_lucario',
     preLikedUser: true,
   },
   {
@@ -292,8 +294,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [0, 1],
     preferred_silhouettes: [0, 1, 2, 4],
     preferred_subclusters: ['cute', 'chic', 'warm'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoDragonite',
+    contact_type: 'instagram',
+    contact_value: '@demo_dragonite',
     preLikedUser: true,
   },
   {
@@ -352,8 +354,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [0, 1],
     preferred_silhouettes: [0, 1, 2, 4],
     preferred_subclusters: ['cute', 'chic', 'warm'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoArcanine',
+    contact_type: 'instagram',
+    contact_value: '@demo_arcanine',
     preLikedUser: true,
   },
   {
@@ -392,8 +394,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [0, 1, 2],
     preferred_silhouettes: [0, 1, 2, 4],
     preferred_subclusters: ['warm', 'cute', 'sharp'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoMimikyu',
+    contact_type: 'instagram',
+    contact_value: '@demo_mimikyu',
     preLikedUser: true,
   },
   {
@@ -412,8 +414,8 @@ const DEMO_MOCK_SEEDS: DemoMockSeed[] = [
     preferred_height_tiers: [0, 1, 2],
     preferred_silhouettes: [0, 1, 2, 4],
     preferred_subclusters: ['cute', 'chic', 'warm'],
-    contact_type: 'openkakao',
-    contact_value: 'https://open.kakao.com/o/demoSnorlax',
+    contact_type: 'instagram',
+    contact_value: '@demo_snorlax',
     preLikedUser: false,
   },
 ];
@@ -464,6 +466,8 @@ function buildDemoMockProfiles(): Array<{
 }
 
 interface DemoPersistedState {
+  blocked?: string[];
+  reports?: {target:string; reason:string}[];
   signedIn: boolean;
   myProfile: DatingProfile | null;
   myContact: PrivateContact | null;
@@ -486,6 +490,7 @@ function readDemoState(): DemoPersistedState {
     const parsed = JSON.parse(raw) as Partial<DemoPersistedState>;
     return {
       signedIn: Boolean(parsed.signedIn),
+      blocked:parsed.blocked, reports:parsed.reports,
       myProfile: parsed.myProfile ?? null,
       myContact: parsed.myContact ?? null,
       likedIds: Array.isArray(parsed.likedIds) ? parsed.likedIds : [],
@@ -578,7 +583,13 @@ export async function upsertMyProfile(params: {
     throw new Error('포켓몬 분석 결과가 필요합니다. 먼저 닮은 포켓몬 테스트를 진행해주세요.');
   }
 
+  if (!validHeight(String(form.height_cm))) throw new Error(HEIGHT_ERROR);
+  const gate = resolvePhysiqueGate({
+    gender: form.gender, heightCm: form.height_cm,
+    silhouette: analysis?.physique.silhouette ?? existingProfile!.silhouette_type,
+  });
   const profilePayload: DatingProfile = {
+    is_active: existingProfile?.is_active ?? true,
     id: userId,
     nickname: form.nickname.trim(),
     gender: form.gender,
@@ -586,17 +597,18 @@ export async function upsertMyProfile(params: {
     age: form.age,
     region: form.region,
     bio: form.bio.trim(),
-    height_cm: analysis ? analysis.physique.heightCm : existingProfile!.height_cm,
-    height_tier: analysis ? analysis.physique.heightTier : existingProfile!.height_tier,
-    silhouette_type: analysis ? analysis.physique.silhouette : existingProfile!.silhouette_type,
-    physique_bucket: analysis ? analysis.physique.bucketKey : existingProfile!.physique_bucket,
+    height_cm: gate.heightCm,
+    height_tier: gate.heightTier,
+    silhouette_type: gate.silhouette,
+    physique_bucket: gate.bucketKey,
     pokemon_id: analysis ? analysis.topMatch.species.id : existingProfile!.pokemon_id,
     pokemon_name: analysis ? analysis.topMatch.species.koName : existingProfile!.pokemon_name,
     pokemon_sync_rate: analysis
       ? analysis.topMatch.syncRate
       : existingProfile!.pokemon_sync_rate,
     sub_cluster: analysis ? analysis.topMatch.species.subCluster : existingProfile!.sub_cluster,
-    feature_vector: analysis ? [...analysis.zVector] : existingProfile!.feature_vector,
+    // Matching uses preferences and bucket metadata only. Keep face vectors in memory.
+    feature_vector: null,
     preferred_height_tiers:
       form.preferred_height_tiers.length > 0 ? form.preferred_height_tiers : [0, 1, 2],
     preferred_silhouettes:
@@ -609,7 +621,7 @@ export async function upsertMyProfile(params: {
 
   const contactPayload: PrivateContact = {
     contact_type: form.contact_type,
-    contact_value: form.contact_value.trim(),
+    contact_value: instagram(form.contact_value),
   };
 
   if (!isSupabaseConfigured || !supabase) {
@@ -643,10 +655,10 @@ export async function fetchRecommendedMatches(limit = 30): Promise<RecommendedMa
   if (!isSupabaseConfigured || !supabase) {
     const st = readDemoState();
     const me = st.myProfile;
-    if (!me) return [];
+    if (!me || me.is_active===false) return [];
 
     const likedSet = new Set(st.likedIds);
-    const mocks = buildDemoMockProfiles();
+    const mocks = buildDemoMockProfiles().filter(m=>!st.blocked?.includes(m.profile.id));
 
     const filtered = mocks
       .filter(({ profile: b }) => {
@@ -677,31 +689,14 @@ export async function fetchRecommendedMatches(limit = 30): Promise<RecommendedMa
     profile: {
       id: String(row.id),
       nickname: String(row.nickname),
-      gender: row.gender as Gender,
-      seeking_gender: row.seeking_gender as DatingProfile['seeking_gender'],
       age: Number(row.age),
       region: String(row.region),
       bio: String(row.bio ?? ''),
-      height_cm: Number(row.height_cm),
-      height_tier: Number(row.height_tier) as HeightTier,
-      silhouette_type: Number(row.silhouette_type) as SilhouetteType,
       physique_bucket: String(row.physique_bucket) as PhysiqueBucketKey,
       pokemon_id: Number(row.pokemon_id),
       pokemon_name: String(row.pokemon_name),
-      pokemon_sync_rate: Number(row.pokemon_sync_rate),
-      sub_cluster: row.sub_cluster as SubCluster,
-      feature_vector: (row.feature_vector as number[]) ?? [],
-      preferred_height_tiers: (row.preferred_height_tiers as HeightTier[]) ?? [0, 1, 2],
-      preferred_silhouettes: (row.preferred_silhouettes as SilhouetteType[]) ?? [0, 1, 2, 3, 4],
-      preferred_subclusters: (row.preferred_subclusters as SubCluster[]) ?? [
-        'cute',
-        'chic',
-        'sharp',
-        'warm',
-      ],
+
     },
-    s_a_to_b: Number(row.s_a_to_b ?? 0),
-    s_b_to_a: Number(row.s_b_to_a ?? 0),
     match_score: Number(row.match_score ?? 0),
   }));
 }
@@ -710,10 +705,10 @@ export async function fetchMutualMatches(): Promise<MutualMatch[]> {
   if (!isSupabaseConfigured || !supabase) {
     const st = readDemoState();
     const me = st.myProfile;
-    if (!me) return [];
+    if (!me || me.is_active===false) return [];
 
     const likedSet = new Set(st.likedIds);
-    const mocks = buildDemoMockProfiles();
+    const mocks = buildDemoMockProfiles().filter(m=>!st.blocked?.includes(m.profile.id));
 
     return mocks
       .filter(({ profile, preLikedUser }) => likedSet.has(profile.id) && preLikedUser)
@@ -737,28 +732,13 @@ export async function fetchMutualMatches(): Promise<MutualMatch[]> {
     profile: {
       id: String(row.id),
       nickname: String(row.nickname),
-      gender: row.gender as Gender,
-      seeking_gender: row.seeking_gender as DatingProfile['seeking_gender'],
       age: Number(row.age),
       region: String(row.region),
       bio: String(row.bio ?? ''),
-      height_cm: Number(row.height_cm),
-      height_tier: Number(row.height_tier) as HeightTier,
-      silhouette_type: Number(row.silhouette_type) as SilhouetteType,
       physique_bucket: String(row.physique_bucket) as PhysiqueBucketKey,
       pokemon_id: Number(row.pokemon_id),
       pokemon_name: String(row.pokemon_name),
-      pokemon_sync_rate: Number(row.pokemon_sync_rate),
-      sub_cluster: row.sub_cluster as SubCluster,
-      feature_vector: (row.feature_vector as number[]) ?? [],
-      preferred_height_tiers: (row.preferred_height_tiers as HeightTier[]) ?? [0, 1, 2],
-      preferred_silhouettes: (row.preferred_silhouettes as SilhouetteType[]) ?? [0, 1, 2, 3, 4],
-      preferred_subclusters: (row.preferred_subclusters as SubCluster[]) ?? [
-        'cute',
-        'chic',
-        'sharp',
-        'warm',
-      ],
+
     },
     contact_type: row.contact_type as ContactType,
     contact_value: String(row.contact_value),
@@ -773,6 +753,7 @@ export async function sendLike(
 ): Promise<{ isMutual: boolean }> {
   if (!isSupabaseConfigured || !supabase) {
     const st = readDemoState();
+    if(st.blocked?.includes(toUserId)||st.myProfile?.is_active===false) throw Error("매칭할 수 없어요.");
     if (!st.likedIds.includes(toUserId)) {
       st.likedIds.push(toUserId);
     }
@@ -799,4 +780,44 @@ export async function sendLike(
     .maybeSingle();
 
   return { isMutual: Boolean(reverseLike) };
+}
+
+export function instagram(value:string){
+  const id=value.trim().replace(/^@/,'').toLowerCase();
+  if(!/^[a-z0-9._]{1,30}$/.test(id)) throw Error('인스타 ID는 영문, 숫자, 점, 밑줄로 1~30자만 입력해 주세요.');
+  return '@'+id;
+}
+
+export async function moderate(actor:string,target:string,reason?:string){
+  if(!isSupabaseConfigured || !supabase){
+    const st=readDemoState();
+    if(reason) st.reports=[...(st.reports??[]),{target,reason}];
+    else st.blocked=[...(st.blocked??[]),target];
+    writeDemoState(st);
+    return;
+  }
+  const {error}=reason ? await supabase.from('reports').insert({actor,target,reason})
+    : await supabase.from('blocks').insert({actor,target});
+  if(error) throw error;
+}
+
+export async function visibility(id:string,is_active:boolean){
+  if(!isSupabaseConfigured || !supabase){
+    const st=readDemoState();
+    if(st.myProfile) st.myProfile.is_active=is_active;
+    writeDemoState(st);
+    return;
+  }
+  const {error}=await supabase.from('profiles').update({is_active}).eq('id',id).select('id').single();
+  if(error) throw error;
+}
+
+export async function withdraw(){
+  if(!isSupabaseConfigured || !supabase){
+    window.localStorage.removeItem(DEMO_STORAGE_KEY);
+    return;
+  }
+  const {error}=await supabase.rpc('delete_my_account');
+  if(error) throw error;
+  await supabase.auth.signOut({scope:'local'});
 }
