@@ -1,42 +1,16 @@
-name: Render verified Midnight snapshot
+name: Verify published Poketing Pages
 on:
   push:
     branches: [design/dark-y2k-lab]
-permissions:
-  actions: read
-  contents: write
+permissions: {}
 jobs:
-  snapshot:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v7
-        with:
-          github-token: ${{ github.token }}
-          run-id: 53134483184
-          name: midnight-web
-          path: midnight
-      - run: |
-          git config user.name github-actions
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f midnight
-          git commit -m 'Preview Midnight mobile build [skip ci]'
-          git push origin HEAD:refs/heads/design/dark-y2k-lab
-          echo "PREVIEW=https://raw.githack.com/90substitute/poketing/$(git rev-parse HEAD)/midnight/index.html" >> "$GITHUB_ENV"
   confirm:
-    needs: snapshot
-    permissions:
-      contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: design/dark-y2k-lab
-          persist-credentials: false
       - run: |
-          export PREVIEW="https://raw.githack.com/90substitute/poketing/$(git rev-parse HEAD)/midnight/index.html"
+          export PREVIEW='https://90substitute.github.io/poketing/'
           echo "$PREVIEW"
-          npm install --no-save playwright
+          npm install playwright
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           const b=await chromium.launch({channel:'chrome'});
@@ -48,11 +22,9 @@ jobs:
           console.log(await p.locator('body').innerText());
           await p.getByText('▶ 시작하기').click();
           await p.getByText('분석하기',{exact:true}).waitFor();
-          const h=p.getByLabel('키(cm)',{exact:true});
-          await h.fill('');
-          await h.pressSequentially('175');
-          if(await h.inputValue()!=='175')throw Error('height');
-          console.log('Verified 175 cm');
+          await p.getByLabel('키(cm)',{exact:true}).fill('175');
+          await p.getByText('데모 결과',{exact:true}).click();
+          await p.getByText('이미지 저장',{exact:true}).waitFor();
           console.log('Confirmed',p.url());
           await b.close();
           JS
