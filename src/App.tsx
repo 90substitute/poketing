@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnalyzeView } from './components/AnalyzeView';
 import { AuthModal } from './components/AuthModal';
 import { DebugPanel } from './components/DebugPanel';
+import { DesignMockupLab } from './components/DesignMockupLab';
 import { LandingView } from './components/LandingView';
 import { MatchingView } from './components/MatchingView';
 import { OnboardingView } from './components/OnboardingView';
@@ -27,11 +28,12 @@ import type {
   PrivateContact,
   ProfileRegistrationInput,
 } from './types/poketing';
-import { isDebugEnabledInUrl } from './utils/debugParam';
+import { isDebugEnabledInUrl, isMockupsEnabledInUrl } from './utils/debugParam';
 
 type AppView = 'landing' | 'analyze' | 'result' | 'onboarding' | 'matching';
 
 export function App() {
+  const [mockupsEnabled, setMockupsEnabled] = useState<boolean>(() => isMockupsEnabledInUrl());
   const [view, setView] = useState<AppView>('landing');
   const [debugEnabled, setDebugEnabled] = useState<boolean>(() => isDebugEnabledInUrl());
   const [analysis, setAnalysis] = useState<MatchAnalysisResult | null>(null);
@@ -47,14 +49,17 @@ export function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [postAuthTarget, setPostAuthTarget] = useState<'onboarding' | 'matching'>('matching');
 
-  // Re-evaluate ?debug=1 on hashchange / popstate (supports both search and hash query)
+  // Re-evaluate ?debug=1 and ?mockups=1 on hashchange / popstate (supports both search and hash query)
   useEffect(() => {
-    const syncDebug = () => setDebugEnabled(isDebugEnabledInUrl());
-    window.addEventListener('hashchange', syncDebug);
-    window.addEventListener('popstate', syncDebug);
+    const syncUrlFlags = () => {
+      setDebugEnabled(isDebugEnabledInUrl());
+      setMockupsEnabled(isMockupsEnabledInUrl());
+    };
+    window.addEventListener('hashchange', syncUrlFlags);
+    window.addEventListener('popstate', syncUrlFlags);
     return () => {
-      window.removeEventListener('hashchange', syncDebug);
-      window.removeEventListener('popstate', syncDebug);
+      window.removeEventListener('hashchange', syncUrlFlags);
+      window.removeEventListener('popstate', syncUrlFlags);
     };
   }, []);
 
@@ -180,6 +185,10 @@ export function App() {
     setMyContact(null);
     setView('landing');
   };
+
+  if (mockupsEnabled) {
+    return <DesignMockupLab />;
+  }
 
   return (
     <div className="min-h-dvh pb-6">

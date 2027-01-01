@@ -144,3 +144,60 @@ input[type='range'].poketing-slider::-moz-range-thumb {
 .animate-gentle-float {
   animation: gentleFloat 3.6s ease-in-out infinite;
 }
+
+/* Pixel Design Mockup Lab Utilities (Strictly no gradients, blur, or big radii) */
+.font-pixel {
+  font-family: 'Galmuri11', 'Pretendard Variable', sans-serif;
+}
+
+.font-pixel-sm {
+  font-family: 'Galmuri9', 'Galmuri11', sans-serif;
+}
+
+.font-pixel-mono {
+  font-family: 'GalmuriMono11', 'Galmuri11', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pixelated-img {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.y2k-desktop-dots {
+  background-color: #dce2ea;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23DCE2EA'/%3E%3Crect x='0' y='0' width='2' height='2' fill='%23C6D0DC'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+.y2k-bevel-out {
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #4a5568;
+  border-bottom: 2px solid #4a5568;
+  outline: 1px solid #1e2430;
+}
+
+.y2k-bevel-in {
+  border-top: 2px solid #4a5568;
+  border-left: 2px solid #4a5568;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+.y2k-btn {
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #4a5568;
+  border-bottom: 2px solid #4a5568;
+}
+
+.y2k-btn:active {
+  border-top: 2px solid #4a5568;
+  border-left: 2px solid #4a5568;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: translate(1px, 1px);
+}
+
