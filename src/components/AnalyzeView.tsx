@@ -89,20 +89,15 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
 
   const handleRemovePhoto = (id: string) => {
     setErrorMessage(null);
-    setPhotos((prev) => {
-      const target = prev.find((p) => p.id === id);
-      if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((p) => p.id !== id);
-    });
+    const target=photos.find(p=>p.id===id);
+    if(target) URL.revokeObjectURL(target.previewUrl);
+    setPhotos(photos.filter(p=>p.id!==id));
   };
 
   const clearAllPhotosAndRevoke = () => {
-    setPhotos((prev) => {
-      for (const item of prev) {
-        URL.revokeObjectURL(item.previewUrl);
-      }
-      return [];
-    });
+    for(const item of photosRef.current) URL.revokeObjectURL(item.previewUrl);
+    photosRef.current=[];
+    setPhotos([]);
   };
 
   const handleRunAnalysis = async () => {
@@ -128,8 +123,6 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
         qualityReports: extraction.qualityReports,
         isDemoVector: false,
       });
-      // Privacy absolute rule: immediately revoke preview Object URLs upon completion
-      clearAllPhotosAndRevoke();
       onComplete(result);
     } catch (err) {
       if (err instanceof FaceQualityError) {

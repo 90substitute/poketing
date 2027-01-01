@@ -82,6 +82,7 @@ alter table public.profiles enable row level security;
 alter table public.private_contacts enable row level security;
 alter table public.likes enable row level security;
 
+alter table public.profiles alter column feature_vector drop not null;
 alter table public.profiles add column if not exists is_active boolean not null default true;
 -- Quarantine legacy contacts in place until their owner updates them.
 alter table public.private_contacts drop constraint if exists instagram_only;

@@ -6,7 +6,10 @@ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,
 page.setDefaultTimeout(12000);
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+page.on('console',m=>{if(m.type()!=='error')return;
+ // TFLite sends an informational CPU startup line via stderr. Log it separately.
+ if(m.text()==='INFO: Created TensorFlow Lite XNNPACK delegate for CPU.')console.info(m.text());
+ else errors.push(m.text())});
 page.on('dialog',d=>d.accept('test'));
 const button=name=>page.getByRole('button',{name,exact:true});
 const click=name=>button(name).click();
@@ -50,6 +53,7 @@ try{
  await click('프로필 저장');
  await button('♥ 하트').waitFor();
  await check('matching');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('poketing_demo_state_v1')).myProfile.feature_vector),null);
  for(let i=0;i<10;i++){
    await click('♥ 하트');
    await page.waitForTimeout(250);
@@ -57,6 +61,10 @@ try{
  }
  await page.getByText('인스타 열기').waitFor();
  await check('mutual');
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+ await click('ID 복사');
+ await page.locator('dialog').getByText('복사 완료',{exact:false}).waitFor();
+ assert.equal(await page.locator('dialog a').getAttribute('href'),'https://instagram.com/'+(await page.evaluate(()=>navigator.clipboard.readText())).slice(1));
  await page.locator('dialog').getByText('신고',{exact:true}).click();
  await page.locator('dialog').getByText('차단',{exact:true}).click();
  await page.locator('dialog').waitFor({state:'detached'});

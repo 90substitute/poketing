@@ -178,7 +178,7 @@ export interface DatingProfile {
   pokemon_name: string;
   pokemon_sync_rate: number;
   sub_cluster: SubCluster;
-  feature_vector: number[];
+  feature_vector: number[] | null;
   preferred_height_tiers: HeightTier[];
   preferred_silhouettes: SilhouetteType[];
   preferred_subclusters: SubCluster[];

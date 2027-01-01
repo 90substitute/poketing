@@ -1,11 +1,11 @@
 .pk-os {
-  --pk-desk:#0F1117;
-  --pk-face:#1A1E28;
-  --pk-title:#2845D6;
-  --pk-ink:#ECEFF4;
-  --pk-muted:#8E97AB;
-  --pk-heart:#FF4F79;
-  --pk-led:var(--pk-muted);
+  --pk-desk:#121118;
+  --pk-face:#1D1B26;
+  --pk-title:#4C3F91;
+  --pk-ink:#F1EFF7;
+  --pk-muted:#9A95AD;
+  --pk-heart:#FF5C8A;
+  --pk-led:#7CE0B8;
   --pk-hi:hsl(from var(--pk-face) h s calc(l + 18));
   --pk-lo:hsl(from var(--pk-face) h s calc(l - 10));
   --pk-key:color-mix(in srgb,var(--pk-face) 72%,var(--pk-hi));
@@ -22,15 +22,7 @@
   letter-spacing:0;
   color-scheme:dark;
 }
-.pk-os[data-skin="1"] {
-  --pk-desk:#121118;
-  --pk-face:#1D1B26;
-  --pk-title:#4C3F91;
-  --pk-ink:#F1EFF7;
-  --pk-muted:#9A95AD;
-  --pk-heart:#FF5C8A;
-  --pk-led:#7CE0B8;
-}
+
 .pk-os :is(nav,.pk-window,button,footer) {
   background-color:var(--pk-face);
   border:2px solid;
@@ -97,7 +89,7 @@
 .pk-os small,.pk-os footer { display:block; font-size:12px; color:var(--pk-muted) }
 .pk-os footer { display:flex; padding:4px 8px; font-family:GalmuriMono11,monospace }
 .pk-os footer span { color:var(--pk-led) }
-.pk-os :is(.pk-lcd,.pk-drop,input:not([type=range],[type=file])) {
+.pk-os :is(.pk-lcd,.pk-drop,input:not([type=range],[type=file],[type=checkbox])) {
   border:2px solid;
   border-color:var(--pk-in);
   background-color:var(--pk-desk);
@@ -130,7 +122,7 @@
 .pk-drop img { height:136px; object-fit:contain }
 .pk-drop,.pk-stat>span { position:relative }
 .pk-drop input,.pk-stat input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer }
-.pk-os input:not([type=range],[type=file]) { width:64px; padding:8px }
+.pk-os input:not([type=range],[type=file],[type=checkbox]) { width:64px; padding:8px }
 .pk-os .pk-shapes { margin-top:12px; font-size:12px }
 .pk-shapes button { padding:8px 4px; flex:1 }
 .pk-window section > div > button + small { margin-top:12px }
@@ -166,3 +158,9 @@
 .pk-os .crop{position:relative;overflow:hidden;aspect-ratio:1;touch-action:none;background:var(--pk-desk)}
 .crop img{position:absolute;max-width:none;transform:translate(-50%,-50%);pointer-events:none}
 .crop:after{content:'';position:absolute;inset:9% 17%;border:2px dashed #f1eff7;outline:1px dashed #121118;border-radius:50%;pointer-events:none}
+
+.pk-os input[type=checkbox]{width:16px;height:16px;accent-color:var(--pk-heart)}
+.pk-os .pk-row input{min-width:0}
+.pk-os .pk-stat{font-size:12px}
+.pk-os dialog .pk-lcd span{line-height:64px}
+.pk-os dialog h2{font-size:18px}

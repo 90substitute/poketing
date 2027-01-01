@@ -600,7 +600,8 @@ export async function upsertMyProfile(params: {
       ? analysis.topMatch.syncRate
       : existingProfile!.pokemon_sync_rate,
     sub_cluster: analysis ? analysis.topMatch.species.subCluster : existingProfile!.sub_cluster,
-    feature_vector: analysis ? [...analysis.zVector] : existingProfile!.feature_vector,
+    // Matching uses preferences and bucket metadata only. Keep face vectors in memory.
+    feature_vector: null,
     preferred_height_tiers:
       form.preferred_height_tiers.length > 0 ? form.preferred_height_tiers : [0, 1, 2],
     preferred_silhouettes:

@@ -34,3 +34,7 @@ jobs:
           npm run preview &
           sleep 2
           node tests/mobile.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: midnight-web
+          path: dist
