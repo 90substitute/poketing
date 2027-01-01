@@ -8,10 +8,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm ci
@@ -45,7 +45,31 @@ jobs:
           }
           await browser.close();
           JS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: y2k-preview
           path: dist
+  preview:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: y2k-preview
+          path: y2k-preview
+      - name: Publish built assets on review branch only
+        run: |
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f y2k-preview
+          git diff --cached --quiet || git commit -m 'Snapshot verified Y2K preview [skip ci]'
+          git push origin HEAD:refs/heads/design/dark-y2k-lab
+          url="https://raw.githack.com/90substitute/poketing/$(git rev-parse HEAD)/y2k-preview/index.html?mockups=1"
+          echo "$url"
+          curl --retry 5 --retry-all-errors -fsSL "$url" | grep 'id="root"'
+          google-chrome --headless --disable-gpu --virtual-time-budget=15000 --dump-dom "$url" > "$RUNNER_TEMP/dom.html"
+          grep -q 'RESULT_NO448.DAT' "$RUNNER_TEMP/dom.html"
+          echo 'Remote result window confirmed'
