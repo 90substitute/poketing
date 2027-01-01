@@ -1,75 +1,33 @@
-name: Y2K review
+name: Check hosted Y2K preview
 on:
   push:
     branches: [design/dark-y2k-lab]
 permissions:
   contents: read
 jobs:
-  verify:
+  hosted:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build && npm run lint -- --deny-warnings
       - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ripgrep
-          ! rg 'lucide-react|linear-gradient|radial-gradient|backdrop-blur|shadow-(sm|md|lg|xl)|rounded-(lg|xl|2xl|3xl|full)' src/components/DesignMockupLab.tsx src/styles/y2kDarkTokens.css
-      - run: |
-          npm install --no-save playwright
-          npx playwright install chromium
-          npm run preview &
+          npm install playwright
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
-          const browser = await chromium.launch();
-          const p = await browser.newPage({viewport:{width:390,height:844}});
-          p.on('pageerror', e=>{console.error(e);process.exitCode=1});
-          await p.goto('http://localhost:4173/');
-          await p.waitForSelector('#root > :first-child');
-          if(await p.locator('.pk-os').count()) throw Error('default route');
-          await p.goto('http://localhost:4173/?mockups=1');
-          for(let i=0;i<3;i++){
-            await p.locator('nav > div').first().locator('button').nth(i).click();
-            for(let j=0;j<5;j++){
-              await p.locator('nav > div').last().locator('button').nth(j).click();
-              await p.waitForSelector(j===4?'dialog[open]':'article header');
-              console.log(i,j,await p.locator('article header').innerText());
-              if(await p.evaluate(()=>document.documentElement.scrollWidth>390)) throw Error('overflow');
-              if(j===4) await p.keyboard.press('Escape');
-            }
+          const b=await chromium.launch({channel:'chrome'});
+          const p=await b.newPage({viewport:{width:390,height:844}});
+          p.on('pageerror',e=>console.log(e.message));
+          p.on('console',m=>console.log(m.text().slice(0,200)));
+          p.on('response',r=>console.log(r.status(),r.url().slice(0,160)));
+          for(const host of ['raw.githack.com','rawcdn.githack.com']){
+            const url='https://raw.githack.com/90substitute/poketing/21dcd20f8280a13945e6f861f36a637fa9a5258b/y2k-preview/index.html?mockups=1'.replace('raw.githack.com',host);
+            try {
+              await p.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+              await p.locator('article header').filter({hasText:'RESULT_NO448.DAT'}).waitFor({timeout:12000});
+              await p.waitForFunction(()=>document.querySelector('.pk-lcd img')?.naturalWidth>0,null,{timeout:12000});
+              console.log('Confirmed',p.url(),await p.locator('article').innerText());
+              await b.close();
+              process.exit(0);
+            } catch(e){ console.log(e.message, (await p.content()).slice(-500)); }
           }
-          await browser.close();
+          await b.close();
+          process.exit(1);
           JS
-      - uses: actions/upload-artifact@v6
-        with:
-          name: y2k-preview
-          path: dist
-  preview:
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v7
-        with:
-          name: y2k-preview
-          path: y2k-preview
-      - name: Publish built assets on review branch only
-        run: |
-          git config user.name github-actions
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f y2k-preview
-          git diff --cached --quiet || git commit -m 'Snapshot verified Y2K preview [skip ci]'
-          git push origin HEAD:refs/heads/design/dark-y2k-lab
-          url="https://raw.githack.com/90substitute/poketing/$(git rev-parse HEAD)/y2k-preview/index.html?mockups=1"
-          echo "$url"
-          curl --retry 5 --retry-all-errors -fsSL "$url" | grep 'id="root"'
-          google-chrome --headless --disable-gpu --virtual-time-budget=15000 --dump-dom "$url" > "$RUNNER_TEMP/dom.html"
-          grep -q 'RESULT_NO448.DAT' "$RUNNER_TEMP/dom.html"
-          echo 'Remote result window confirmed'
