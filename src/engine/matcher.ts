@@ -7,10 +7,14 @@ import {
 } from '../data/roster';
 import type {
   CompatibleRecommendation,
+  EyeType,
+  FaceImpressionSummary,
   FacePhotoQuality,
+  FaceShape,
   FeatureVector10,
   HeightTier,
   MatchAnalysisResult,
+  MouthVibe,
   PhysiqueBucketKey,
   PhysiqueResult,
   RadarAxis,
@@ -18,13 +22,116 @@ import type {
   SilhouetteType,
   SubCluster,
 } from '../types/poketing';
-import { AXIS_CALIBRATION, clamp, standardizeFeatures } from './calibration';
+import {
+  AXIS_CALIBRATION,
+  type CalibrationAxisKey,
+  type CalibrationAxisStat,
+  clamp,
+  standardizeFeatures,
+} from './calibration';
 
 export const FEATURE_WEIGHTS: readonly number[] = [
   1.2, 1.1, 1.2, 1.4, 0.9, 0.8, 1.0, 0.8, 1.1, 1.0,
 ];
 const RBF_SIGMA = 3.6;
 const RBF_DENOM = 2 * RBF_SIGMA * RBF_SIGMA;
+export const RBF_WEIGHT = 0.45;
+export const COS_WEIGHT = 0.55;
+
+const FACE_SHAPE_LABELS: Record<FaceShape, string> = {
+  round: '둥근 동안형',
+  oval: '밸런스 계란형',
+  vline: '샤프 V라인형',
+  angular: '각진 카리스마형',
+  long: '성숙 모델형',
+};
+
+const EYE_TYPE_LABELS: Record<EyeType, string> = {
+  puppy: '순한 강아지 눈매',
+  cat: '도도한 고양이 눈매',
+  sharp: '강렬한 샤프 눈매',
+  gentle: '포근한 반달 눈매',
+};
+
+const MOUTH_VIBE_LABELS: Record<MouthVibe, string> = {
+  cute: '오밀조밀 입매',
+  neutral: '균형 잡힌 입매',
+  wide: '시원한 호감 입매',
+};
+
+// Semantic reference vectors mirroring scripts/buildRoster.mjs
+const FACE_SHAPE_REFS: Record<FaceShape, [number, number, number, number]> = {
+  // [faceAspect(0), jawTaper(1), midfaceRatio(6), eyeSpacing(7)]
+  round: [-1.1, -0.6, -0.9, 0.4],
+  oval: [0.0, 0.2, 0.0, 0.0],
+  vline: [0.3, 1.3, 0.1, -0.2],
+  angular: [0.4, -1.1, 0.3, 0.0],
+  long: [1.2, 0.4, 1.1, -0.3],
+};
+
+const EYE_TYPE_REFS: Record<EyeType, [number, number, number, number]> = {
+  // [eyeOpenness(2), canthalTilt(3), browSlope(4), eyeSpacing(7)]
+  puppy: [1.1, -0.9, -0.7, 0.5],
+  cat: [0.1, 1.3, 0.6, -0.2],
+  sharp: [-0.6, 0.7, 1.1, -0.6],
+  gentle: [-0.7, -0.6, -0.6, 0.3],
+};
+
+/**
+ * Classifies the user's measured 10D z-vector into an intuitive Korean
+ * face-shape + eye-type + mouth-vibe summary badge for transparent result explanation.
+ */
+export function classifyFaceImpression(z: FeatureVector10): FaceImpressionSummary {
+  const shapeWeights = [1.2, 1.1, 1.0, 0.6];
+  const userShape = [z[0], z[1], z[6], z[7]];
+  let bestShape: FaceShape = 'oval';
+  let bestShapeDist = Infinity;
+  for (const [shape, ref] of Object.entries(FACE_SHAPE_REFS) as Array<
+    [FaceShape, [number, number, number, number]]
+  >) {
+    let dSq = 0;
+    for (let i = 0; i < 4; i++) {
+      dSq += shapeWeights[i] * (userShape[i] - ref[i]) ** 2;
+    }
+    if (dSq < bestShapeDist) {
+      bestShapeDist = dSq;
+      bestShape = shape;
+    }
+  }
+
+  const eyeWeights = [1.2, 1.4, 0.9, 0.6];
+  const userEye = [z[2], z[3], z[4], z[7]];
+  let bestEye: EyeType = 'puppy';
+  let bestEyeDist = Infinity;
+  for (const [eye, ref] of Object.entries(EYE_TYPE_REFS) as Array<
+    [EyeType, [number, number, number, number]]
+  >) {
+    let dSq = 0;
+    for (let i = 0; i < 4; i++) {
+      dSq += eyeWeights[i] * (userEye[i] - ref[i]) ** 2;
+    }
+    if (dSq < bestEyeDist) {
+      bestEyeDist = dSq;
+      bestEye = eye;
+    }
+  }
+
+  const mouthVibe: MouthVibe = z[5] <= -0.45 ? 'cute' : z[5] >= 0.45 ? 'wide' : 'neutral';
+
+  const faceShapeLabel = FACE_SHAPE_LABELS[bestShape];
+  const eyeTypeLabel = EYE_TYPE_LABELS[bestEye];
+  const mouthVibeLabel = MOUTH_VIBE_LABELS[mouthVibe];
+
+  return {
+    faceShape: bestShape,
+    faceShapeLabel,
+    eyeType: bestEye,
+    eyeTypeLabel,
+    mouthVibe,
+    mouthVibeLabel,
+    summaryBadge: `${faceShapeLabel} · ${eyeTypeLabel}`,
+  };
+}
 
 function weightedNorm(vec: readonly number[]): number {
   let sum = 0;
@@ -87,7 +194,6 @@ function buildRationale(
     };
   });
 
-  // Prefer axes with smallest weighted error where |z_i| >= 0.35
   const distinctive = axisErrors
     .filter((a) => Math.abs(a.zValue) >= 0.35)
     .sort((a, b) => a.weightedError - b.weightedError);
@@ -211,7 +317,6 @@ function selectCompatiblePokemon(
     ],
   };
 
-  // Complementary height tiers and silhouettes for dating appeal
   const complementaryHeights: Record<HeightTier, HeightTier[]> = {
     0: [2, 1, 1],
     1: [2, 0, 1],
@@ -244,7 +349,6 @@ function selectCompatiblePokemon(
     const fallbackPool = getBucketSpecies(bucketKey).filter((sp) => !usedIds.has(sp.id));
     const candidates = pool.length > 0 ? pool : fallbackPool;
 
-    // Deterministic selection anchored to user's topMatch ID so results stay consistent
     const pickIdx = (topMatch.species.id * (i + 7) + physique.heightTier * 3) % candidates.length;
     const chosen = candidates[pickIdx];
     if (chosen) {
@@ -262,21 +366,15 @@ function selectCompatiblePokemon(
 }
 
 /**
- * Stage 2: Evaluates 10D weighted RBF + Cosine similarity strictly inside
- * the user's fixed 64-species physique bucket.
+ * Fast top-1 scoring inside a specific physique bucket (used by both main matcher
+ * and ?debug=1 batch calibration distribution simulator).
  */
-export function matchPokemonInBucket(params: {
-  physique: PhysiqueResult;
-  rawFeatures: FeatureVector10;
-  photoCount: number;
-  qualityReports: FacePhotoQuality[];
-  isDemoVector?: boolean;
-}): MatchAnalysisResult {
-  const { physique, rawFeatures, photoCount, qualityReports, isDemoVector = false } = params;
-  const z = standardizeFeatures(rawFeatures);
-
-  const bucketSpecies = getBucketSpecies(physique.bucketKey);
-  const bucketBiases = ROSTER.bias[physique.bucketKey] || {};
+export function scoreBucketForZ(
+  bucketKey: PhysiqueBucketKey,
+  z: FeatureVector10
+): ScoredPokemon[] {
+  const bucketSpecies = getBucketSpecies(bucketKey);
+  const bucketBiases = ROSTER.bias[bucketKey] || {};
 
   const scored: ScoredPokemon[] = bucketSpecies.map((sp) => {
     const p = sp.prototype;
@@ -291,7 +389,7 @@ export function matchPokemonInBucket(params: {
     const effectiveDist = Math.sqrt(effSq);
     const rbf = Math.exp(-effSq / RBF_DENOM);
     const cos = (weightedCosine(z, p) + 1) / 2;
-    const raw = 0.65 * rbf + 0.35 * cos;
+    const raw = RBF_WEIGHT * rbf + COS_WEIGHT * cos;
     const syncRate = clamp(Math.round(64 + raw * 34), 64, 98);
 
     return {
@@ -316,16 +414,45 @@ export function matchPokemonInBucket(params: {
     item.rank = idx + 1;
   });
 
+  return scored;
+}
+
+/**
+ * Stage 2: Evaluates 10D weighted RBF (0.45) + Cosine (0.55) similarity
+ * strictly inside the user's fixed 64-species physique bucket.
+ */
+export function matchPokemonInBucket(params: {
+  physique: PhysiqueResult;
+  rawFeatures: FeatureVector10;
+  photoCount: number;
+  qualityReports: FacePhotoQuality[];
+  isDemoVector?: boolean;
+  overrideCalibrationAxes?: Record<CalibrationAxisKey, CalibrationAxisStat>;
+}): MatchAnalysisResult {
+  const {
+    physique,
+    rawFeatures,
+    photoCount,
+    qualityReports,
+    isDemoVector = false,
+    overrideCalibrationAxes,
+  } = params;
+
+  const z = standardizeFeatures(rawFeatures, overrideCalibrationAxes);
+  const scored = scoreBucketForZ(physique.bucketKey, z);
+
   const topMatch = scored[0];
   const subCharms = scored.slice(1, 3);
   const compatiblePokemon = selectCompatiblePokemon(physique, topMatch);
   const radarAxes = buildRadarAxes(z);
+  const impressionSummary = classifyFaceImpression(z);
   const { sentences, topReasonAxes } = buildRationale(z, topMatch);
 
   return {
     physique,
     rawFeatures,
     zVector: z,
+    impressionSummary,
     topMatch,
     subCharms,
     compatiblePokemon,

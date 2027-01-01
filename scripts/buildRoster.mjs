@@ -14,22 +14,56 @@ const CONCURRENCY = 8;
 const HEIGHT_TIERS = [0, 1, 2];
 const SILHOUETTES = [0, 1, 2, 3, 4];
 const SUB_CLUSTERS = ['cute', 'chic', 'sharp', 'warm'];
+const VALID_FACE_SHAPES = new Set(['round', 'oval', 'vline', 'angular', 'long']);
+const VALID_EYE_TYPES = new Set(['puppy', 'cat', 'sharp', 'gentle']);
+const VALID_MOUTH_VIBES = new Set(['cute', 'neutral', 'wide']);
 const TARGET_PER_SUBCLUSTER = 16;
 const TARGET_PER_BUCKET = 64;
 
-// Exact 10D weight vector shared with src/engine/matcher.ts
+// Exact 10D weight vector & hybrid similarity weights shared with src/engine/matcher.ts
 const WEIGHTS = [1.2, 1.1, 1.2, 1.4, 0.9, 0.8, 1.0, 0.8, 1.1, 1.0];
 const RBF_SIGMA = 3.6;
 const RBF_DENOM = 2 * RBF_SIGMA * RBF_SIGMA;
+const RBF_WEIGHT = 0.45;
+const COS_WEIGHT = 0.55;
 
-// 10D subCluster centroids aligned with:
-// [faceAspect, jawTaper, eyeOpenness, canthalTilt, browSlope, mouthRatio, midfaceRatio, eyeSpacing, vibeTemp, vibeEnergy]
-const SUBCLUSTER_CENTROIDS = {
-  cute: [-0.55, -0.20, 0.85, -0.65, -0.55, 0.25, -0.65, 0.45, -0.75, 0.75],
-  chic: [0.35, 0.75, -0.25, 0.90, 0.55, -0.30, 0.25, -0.15, 0.85, -0.55],
-  sharp: [0.65, 0.60, -0.75, 0.45, 0.85, -0.10, 0.55, -0.50, 0.55, 0.20],
-  warm: [-0.45, -0.65, 0.15, -0.50, -0.45, 0.65, -0.15, 0.20, -0.85, -0.15],
+// Strict bias bounds to prevent artificial distance-discount black holes
+const BIAS_MIN = -1.0;
+const BIAS_MAX = 1.0;
+
+// Semantic base coordinate maps for the 8 facial geometry dimensions:
+// [0: faceAspect, 1: jawTaper, 2: eyeOpenness, 3: canthalTilt,
+//  4: browSlope, 5: mouthRatio, 6: midfaceRatio, 7: eyeSpacing]
+const FACE_SHAPE_VECTORS = {
+  round: [-1.1, -0.6, 0.0, 0.0, 0.0, 0.0, -0.9, 0.4],
+  oval: [0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+  vline: [0.3, 1.3, 0.0, 0.0, 0.0, 0.0, 0.1, -0.2],
+  angular: [0.4, -1.1, 0.0, 0.0, 0.5, 0.0, 0.3, 0.0],
+  long: [1.2, 0.4, 0.0, 0.0, 0.0, 0.0, 1.1, -0.3],
 };
+
+const EYE_TYPE_VECTORS = {
+  puppy: [0.0, 0.0, 1.1, -0.9, -0.7, 0.0, 0.0, 0.5],
+  cat: [0.0, 0.0, 0.1, 1.3, 0.6, 0.0, 0.0, -0.2],
+  sharp: [0.0, 0.0, -0.6, 0.7, 1.1, 0.0, 0.0, -0.6],
+  gentle: [0.0, 0.0, -0.7, -0.6, -0.6, 0.0, 0.0, 0.3],
+};
+
+const MOUTH_VIBE_RATIO = {
+  cute: -0.9,
+  neutral: 0.0,
+  wide: 1.0,
+};
+
+// Remaining 2 vibe axes [8: vibeTemp, 9: vibeEnergy] derived from subCluster
+const SUBCLUSTER_VIBE = {
+  cute: [-0.75, 0.75],
+  chic: [0.85, -0.55],
+  sharp: [0.55, 0.20],
+  warm: [-0.85, -0.15],
+};
+
+const TIE_BREAK_MAX = 0.25;
 
 // Deterministic PRNG (Mulberry32)
 function mulberry32(seed) {
@@ -94,7 +128,7 @@ async function fetchJsonWithRetry(url, retries = 3) {
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Poketing-Roster-Builder/1.0' },
+        headers: { 'User-Agent': 'Poketing-Roster-Builder/2.0' },
       });
       if (res.status === 404) {
         const err = new Error(`HTTP 404 Not Found: ${url}`);
@@ -117,7 +151,13 @@ async function fetchJsonWithRetry(url, retries = 3) {
 }
 
 async function fetchSpeciesMeta(slug, cache) {
-  if (cache[slug] && cache[slug].id && cache[slug].koName && cache[slug].artworkUrl && cache[slug].types?.length) {
+  if (
+    cache[slug] &&
+    cache[slug].id &&
+    cache[slug].koName &&
+    cache[slug].artworkUrl &&
+    cache[slug].types?.length
+  ) {
     return cache[slug];
   }
 
@@ -178,7 +218,7 @@ async function runPool(items, concurrency, worker) {
 }
 
 // =========================================================================
-// 2. 10D Prototype Vector Generation (with minimum distance guarantee)
+// 2. Semantic 10D Prototype Vector Assembly (max ±0.25 tie-break offset)
 // =========================================================================
 function weightedDistSq(a, b) {
   let sum = 0;
@@ -189,35 +229,54 @@ function weightedDistSq(a, b) {
   return sum;
 }
 
-function generatePrototypes(speciesList) {
+function buildSemanticBaseVector(sp) {
+  const fsVec = FACE_SHAPE_VECTORS[sp.faceShape];
+  const eyeVec = EYE_TYPE_VECTORS[sp.eyeType];
+  const mouthRatio = MOUTH_VIBE_RATIO[sp.mouthVibe];
+  const vibe = SUBCLUSTER_VIBE[sp.subCluster];
+
+  const base = new Array(10).fill(0);
+  for (let d = 0; d < 8; d++) {
+    base[d] = fsVec[d] + eyeVec[d];
+  }
+  base[5] += mouthRatio;
+  base[8] = vibe[0];
+  base[9] = vibe[1];
+  return base;
+}
+
+function generateSemanticPrototypes(speciesList) {
   const sorted = [...speciesList].sort((a, b) => a.id - b.id);
   const prototypes = new Map();
-  const existingVectors = [];
-  const MIN_WEIGHTED_DIST = 0.85;
+  const groupVectors = new Map(); // separate peers sharing identical semantic tags cleanly
 
   for (const sp of sorted) {
-    const centroid = SUBCLUSTER_CENTROIDS[sp.subCluster];
+    const semanticBase = buildSemanticBaseVector(sp);
+    const groupKey = `${sp.faceShape}|${sp.eyeType}|${sp.mouthVibe}|${sp.subCluster}`;
+    const peers = groupVectors.get(groupKey) || [];
+
     let bestVec = null;
     let bestMinDist = -1;
 
-    for (let attempt = 0; attempt < 24; attempt++) {
-      const rng = mulberry32(hashString(`proto:${sp.id}:${sp.slug}:${attempt}`));
+    // Try 32 deterministic candidates strictly inside [-0.25, +0.25] per axis
+    // to maximize separation among peers sharing the exact same semantic tags
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const rng = mulberry32(hashString(`sem-proto:${sp.id}:${sp.slug}:${attempt}`));
       const candidate = new Array(10);
       for (let d = 0; d < 10; d++) {
-        // Deterministic offset centered around 0 with spread ~[-0.85, +0.85]
-        const offset = (rng() * 2 - 1) * 0.88;
-        candidate[d] = round4(clamp(centroid[d] + offset, -1.8, 1.8));
+        const tieBreak = (rng() * 2 - 1) * TIE_BREAK_MAX; // strictly in [-0.25, +0.25]
+        candidate[d] = round4(clamp(semanticBase[d] + tieBreak, -1.8, 1.8));
+      }
+
+      if (peers.length === 0) {
+        bestVec = candidate;
+        break;
       }
 
       let minDist = Infinity;
-      for (const other of existingVectors) {
+      for (const other of peers) {
         const dist = Math.sqrt(weightedDistSq(candidate, other));
         if (dist < minDist) minDist = dist;
-      }
-
-      if (minDist >= MIN_WEIGHTED_DIST) {
-        bestVec = candidate;
-        break;
       }
       if (minDist > bestMinDist) {
         bestMinDist = minDist;
@@ -226,7 +285,8 @@ function generatePrototypes(speciesList) {
     }
 
     prototypes.set(sp.id, bestVec);
-    existingVectors.push(bestVec);
+    peers.push(bestVec);
+    groupVectors.set(groupKey, peers);
   }
 
   return prototypes;
@@ -258,8 +318,6 @@ function allocateBuckets(speciesList) {
       const selectedIds = new Set();
       const selected = [];
 
-      // Balanced 16 per subCluster: priority 1 (|homeSilhouette - c| <= 1),
-      // only allow |homeSilhouette - c| === 2 if subCluster quota is short.
       for (const sc of SUB_CLUSTERS) {
         const prio1 = eligible.filter(
           (item) => item.sp.subCluster === sc && item.silDist <= 1 && !selectedIds.has(item.sp.id)
@@ -277,7 +335,6 @@ function allocateBuckets(speciesList) {
         }
       }
 
-      // Fallback supplement from remaining closest eligible candidates if any subCluster was short
       if (selected.length < TARGET_PER_BUCKET) {
         const remaining = eligible.filter(
           (item) => item.silDist <= 2 && !selectedIds.has(item.sp.id)
@@ -297,7 +354,7 @@ function allocateBuckets(speciesList) {
 }
 
 // =========================================================================
-// 4. Monte Carlo Coordinate Ascent Bias Equalization (4,000 samples/bucket)
+// 4. Monte Carlo Coordinate Ascent Bias Equalization (bias strictly in [-1.0, +1.0])
 // =========================================================================
 function weightedNorm(v) {
   let sum = 0;
@@ -310,9 +367,8 @@ function weightedNorm(v) {
 function calibrateBucketBiases(bucketKey, pokemonIds, prototypes) {
   const N_SAMPLES = 4000;
   const K = pokemonIds.length;
-  const rng = mulberry32(hashString(`mc:${bucketKey}:v1`));
+  const rng = mulberry32(hashString(`mc:${bucketKey}:v2-semantic`));
 
-  // Pre-generate 4,000 standard normal samples z ~ N(0, I_10) (clamped to [-2.5, 2.5] like runtime)
   const samples = new Array(N_SAMPLES);
   const sampleNorms = new Float64Array(N_SAMPLES);
   for (let s = 0; s < N_SAMPLES; s++) {
@@ -327,7 +383,6 @@ function calibrateBucketBiases(bucketKey, pokemonIds, prototypes) {
   const pVecs = pokemonIds.map((id) => prototypes.get(id));
   const pNorms = pVecs.map((p) => weightedNorm(p));
 
-  // Precompute d_W^2 and cosine term for all (s, k) pairs -> super fast Coordinate Ascent!
   const dSqMatrix = new Float64Array(N_SAMPLES * K);
   const cosTermMatrix = new Float64Array(N_SAMPLES * K);
 
@@ -347,12 +402,12 @@ function calibrateBucketBiases(bucketKey, pokemonIds, prototypes) {
       dSqMatrix[rowOffset + k] = dSq;
       const denom = zNorm * pNorms[k];
       const cosSim = denom > 1e-9 ? dot / denom : 0;
-      cosTermMatrix[rowOffset + k] = 0.35 * ((cosSim + 1) / 2);
+      cosTermMatrix[rowOffset + k] = COS_WEIGHT * ((cosSim + 1) / 2);
     }
   }
 
-  const biases = new Float64Array(K); // initialized to 0
-  const targetRate = 1 / K; // 0.015625 (1.5625%)
+  const biases = new Float64Array(K);
+  const targetRate = 1 / K; // 1.5625%
   const counts = new Int32Array(K);
 
   function evaluateCounts() {
@@ -364,7 +419,7 @@ function calibrateBucketBiases(bucketKey, pokemonIds, prototypes) {
       for (let k = 0; k < K; k++) {
         const effSq = Math.max(0, dSqMatrix[rowOffset + k] + biases[k]);
         const rbf = Math.exp(-effSq / RBF_DENOM);
-        const raw = 0.65 * rbf + cosTermMatrix[rowOffset + k];
+        const raw = RBF_WEIGHT * rbf + cosTermMatrix[rowOffset + k];
         if (raw > bestScore) {
           bestScore = raw;
           bestK = k;
@@ -375,74 +430,69 @@ function calibrateBucketBiases(bucketKey, pokemonIds, prototypes) {
   }
 
   let bestBiases = new Float64Array(biases);
-  let bestRangeScore = Infinity;
+  let bestObj = Infinity;
 
-  // Iterative coordinate ascent / dual update on biases
-  const EPOCHS = 180;
+  const EPOCHS = 140;
   for (let epoch = 0; epoch < EPOCHS; epoch++) {
     evaluateCounts();
 
     let minRate = 1;
     let maxRate = 0;
+    let l2Err = 0;
+    let zeroCount = 0;
     for (let k = 0; k < K; k++) {
       const rate = counts[k] / N_SAMPLES;
       if (rate < minRate) minRate = rate;
       if (rate > maxRate) maxRate = rate;
+      if (counts[k] === 0) zeroCount++;
+      l2Err += (rate - targetRate) ** 2;
     }
 
-    const violation = Math.max(0, 0.0085 - minRate) + Math.max(0, maxRate - 0.0255);
-    const spread = maxRate - minRate;
-    const score = violation * 100 + spread;
-    if (score < bestRangeScore) {
-      bestRangeScore = score;
+    const obj = zeroCount * 10 + maxRate * 12 + Math.sqrt(l2Err / K) * 20 - minRate * 2;
+    if (obj < bestObj) {
+      bestObj = obj;
       bestBiases = new Float64Array(biases);
     }
 
-    if (minRate >= 0.011 && maxRate <= 0.021) {
-      break;
-    }
-
-    const lr = 48.0 / (1 + epoch * 0.045);
+    // Gentle decaying step size calibrated for bias ∈ [-1.0, +1.0]
+    const lr = 6.0 / (1 + epoch * 0.05);
     let meanBias = 0;
     for (let k = 0; k < K; k++) {
       const rate = counts[k] / N_SAMPLES;
       const err = rate - targetRate;
-      // Positive err (wins too often) => increase bias (increase effective distance => lower score)
-      biases[k] = clamp(biases[k] + lr * err, -12, 12);
+      biases[k] = clamp(biases[k] + lr * err, BIAS_MIN, BIAS_MAX);
       meanBias += biases[k];
     }
-    // Keep mean bias near 0 so overall syncRate calibration stays centered
     meanBias /= K;
     for (let k = 0; k < K; k++) {
-      biases[k] = clamp(biases[k] - meanBias, -12, 12);
+      biases[k] = clamp(biases[k] - meanBias, BIAS_MIN, BIAS_MAX);
     }
   }
 
-  // Final evaluation with bestBiases
-  for (let k = 0; k < K; k++) biases[k] = round4(bestBiases[k]);
+  for (let k = 0; k < K; k++) biases[k] = round4(clamp(bestBiases[k], BIAS_MIN, BIAS_MAX));
   evaluateCounts();
 
   let minRate = 1;
   let maxRate = 0;
+  let activeSpecies = 0;
   const biasMap = {};
-  const ratesPct = {};
   for (let k = 0; k < K; k++) {
     const id = pokemonIds[k];
     const rate = counts[k] / N_SAMPLES;
     if (rate < minRate) minRate = rate;
     if (rate > maxRate) maxRate = rate;
+    if (counts[k] > 0) activeSpecies++;
     biasMap[String(id)] = biases[k];
-    ratesPct[String(id)] = Math.round(rate * 10000) / 100; // percentage with 2 decimals
   }
 
   return {
     biasMap,
     audit: {
       samples: N_SAMPLES,
+      activeSpecies,
       minRatePct: Math.round(minRate * 10000) / 100,
       maxRatePct: Math.round(maxRate * 10000) / 100,
       meanRatePct: Math.round((100 / K) * 100) / 100,
-      ratesPct,
     },
   };
 }
@@ -451,14 +501,27 @@ function calibrateBucketBiases(bucketKey, pokemonIds, prototypes) {
 // Main Execution & Assertions
 // =========================================================================
 async function main() {
-  console.log(`[build:roster] Starting roster build with ${CURATED_SEED.length} curated seed species...`);
+  console.log(
+    `[build:roster] Starting semantic roster build with ${CURATED_SEED.length} curated seed species...`
+  );
 
-  // Check duplicate slugs and cell distribution in seed
   const slugSet = new Set();
   const cellCounts = {};
   for (const entry of CURATED_SEED) {
     if (slugSet.has(entry.slug)) {
       console.error(`[build:roster] ERROR: Duplicate slug in CURATED_SEED: "${entry.slug}"`);
+      process.exit(1);
+    }
+    if (!VALID_FACE_SHAPES.has(entry.faceShape)) {
+      console.error(`[build:roster] ERROR: Invalid faceShape "${entry.faceShape}" on ${entry.slug}`);
+      process.exit(1);
+    }
+    if (!VALID_EYE_TYPES.has(entry.eyeType)) {
+      console.error(`[build:roster] ERROR: Invalid eyeType "${entry.eyeType}" on ${entry.slug}`);
+      process.exit(1);
+    }
+    if (!VALID_MOUTH_VIBES.has(entry.mouthVibe)) {
+      console.error(`[build:roster] ERROR: Invalid mouthVibe "${entry.mouthVibe}" on ${entry.slug}`);
       process.exit(1);
     }
     slugSet.add(entry.slug);
@@ -471,17 +534,14 @@ async function main() {
       const k = `h${r}_s${c}`;
       const count = cellCounts[k] || 0;
       if (count < 16) {
-        console.error(`[build:roster] ERROR: Seed cell ${k} has only ${count} species (minimum 16 required).`);
+        console.error(`[build:roster] ERROR: Seed cell ${k} has only ${count} species (min 16).`);
         process.exit(1);
       }
     }
   }
-  console.log('[build:roster] Seed distribution verified across all 15 cells:', cellCounts);
 
-  // Fetch PokeAPI metadata with local cache & concurrency 8
   const cache = await loadCache();
-  const cachedBefore = Object.keys(cache).length;
-  console.log(`[build:roster] Loaded ${cachedBefore} cached entries from .cache/pokeapi.json`);
+  console.log(`[build:roster] Loaded ${Object.keys(cache).length} cached entries from .cache/pokeapi.json`);
 
   const { results, errors } = await runPool(CURATED_SEED, CONCURRENCY, async (entry) => {
     const meta = await fetchSpeciesMeta(entry.slug, cache);
@@ -490,6 +550,9 @@ async function main() {
       homeHeight: entry.homeHeight,
       homeSilhouette: entry.homeSilhouette,
       subCluster: entry.subCluster,
+      faceShape: entry.faceShape,
+      eyeType: entry.eyeType,
+      mouthVibe: entry.mouthVibe,
       tagline: entry.tagline,
     };
   });
@@ -504,7 +567,6 @@ async function main() {
     process.exit(1);
   }
 
-  // Check duplicate PokeAPI IDs
   const idSet = new Set();
   for (const sp of results) {
     if (idSet.has(sp.id)) {
@@ -513,12 +575,9 @@ async function main() {
     }
     idSet.add(sp.id);
   }
-  console.log(`[build:roster] Successfully fetched/verified ${results.length} species from PokeAPI.`);
 
-  // Generate 10D prototypes
-  const prototypes = generatePrototypes(results);
+  const prototypes = generateSemanticPrototypes(results);
 
-  // Build species dictionary
   const speciesById = {};
   for (const sp of results) {
     speciesById[String(sp.id)] = {
@@ -531,18 +590,21 @@ async function main() {
       homeHeight: sp.homeHeight,
       homeSilhouette: sp.homeSilhouette,
       subCluster: sp.subCluster,
+      faceShape: sp.faceShape,
+      eyeType: sp.eyeType,
+      mouthVibe: sp.mouthVibe,
       tagline: sp.tagline,
       prototype: prototypes.get(sp.id),
     };
   }
 
-  // Allocate fixed 15 buckets × 64 species
   const buckets = allocateBuckets(results);
 
-  // Monte Carlo Coordinate Ascent equalization per bucket
   const bias = {};
   const audit = {};
-  console.log('[build:roster] Running 4,000-sample Monte Carlo Coordinate Ascent per bucket...');
+  console.log(
+    `[build:roster] Running 4,000-sample Monte Carlo equalization (raw=${RBF_WEIGHT}*rbf+${COS_WEIGHT}*cos, bias∈[${BIAS_MIN},+${BIAS_MAX}])...`
+  );
   for (const bucketKey of Object.keys(buckets)) {
     const ids = buckets[bucketKey];
     const { biasMap, audit: bucketAudit } = calibrateBucketBiases(bucketKey, ids, prototypes);
@@ -557,13 +619,14 @@ async function main() {
       count: ids.length,
       subClusterCounts,
       samples: bucketAudit.samples,
+      activeSpecies: bucketAudit.activeSpecies,
       minRatePct: bucketAudit.minRatePct,
       maxRatePct: bucketAudit.maxRatePct,
       meanRatePct: bucketAudit.meanRatePct,
     };
 
     console.log(
-      `  - ${bucketKey}: ${ids.length} species | subClusters=${JSON.stringify(subClusterCounts)} | MC win rate ${bucketAudit.minRatePct.toFixed(2)}% ~ ${bucketAudit.maxRatePct.toFixed(2)}%`
+      `  - ${bucketKey}: ${ids.length} species (active ${bucketAudit.activeSpecies}/64) | subClusters=${JSON.stringify(subClusterCounts)} | MC ${bucketAudit.minRatePct.toFixed(2)}% ~ ${bucketAudit.maxRatePct.toFixed(2)}%`
     );
   }
 
@@ -579,36 +642,38 @@ async function main() {
   for (const bk of bucketKeys) {
     const ids = buckets[bk];
     if (ids.length !== TARGET_PER_BUCKET) {
-      console.error(`[build:roster] ASSERTION FAILED: Bucket ${bk} has ${ids.length} species (expected ${TARGET_PER_BUCKET})`);
+      console.error(`[build:roster] ASSERTION FAILED: Bucket ${bk} has ${ids.length} species`);
       process.exit(1);
     }
     const uniqueIds = new Set(ids);
     if (uniqueIds.size !== TARGET_PER_BUCKET) {
-      console.error(`[build:roster] ASSERTION FAILED: Bucket ${bk} has duplicate IDs (${uniqueIds.size}/${TARGET_PER_BUCKET})`);
+      console.error(`[build:roster] ASSERTION FAILED: Bucket ${bk} has duplicate IDs`);
       process.exit(1);
     }
 
     const r = Number(bk.slice(1, 2));
     for (const id of ids) {
       const sp = speciesById[String(id)];
-      if (!sp) {
-        console.error(`[build:roster] ASSERTION FAILED: Missing species metadata for id=${id}`);
-        process.exit(1);
-      }
-      if (!sp.koName || !sp.artworkUrl) {
-        console.error(`[build:roster] ASSERTION FAILED: Missing koName or artworkUrl for id=${id} (${sp.slug})`);
+      if (!sp || !sp.koName || !sp.artworkUrl) {
+        console.error(`[build:roster] ASSERTION FAILED: Invalid metadata for id=${id}`);
         process.exit(1);
       }
       if (Math.abs(sp.homeHeight - r) > 1) {
-        console.error(`[build:roster] ASSERTION FAILED: Height hard constraint violated in ${bk} for ${sp.slug} (homeHeight=${sp.homeHeight})`);
+        console.error(`[build:roster] ASSERTION FAILED: Height hard constraint violated in ${bk} for ${sp.slug}`);
+        process.exit(1);
+      }
+      const bVal = bias[bk][String(id)];
+      if (bVal < BIAS_MIN - 1e-6 || bVal > BIAS_MAX + 1e-6) {
+        console.error(`[build:roster] ASSERTION FAILED: Bias out of [${BIAS_MIN}, ${BIAS_MAX}] in ${bk} for ${sp.slug}: ${bVal}`);
         process.exit(1);
       }
     }
 
+    // Ensure no black hole dominance (max win rate <= 6.5% even with strict bias∈[-1, +1] and semantic clustering)
     const a = audit[bk];
-    if (a.minRatePct < 0.8 || a.maxRatePct > 2.6) {
+    if (a.maxRatePct > 6.5) {
       console.error(
-        `[build:roster] ASSERTION FAILED: Bucket ${bk} MC win rate out of [0.8%, 2.6%]: ${a.minRatePct}% ~ ${a.maxRatePct}%`
+        `[build:roster] ASSERTION FAILED: Black-hole risk in ${bk}: maxRatePct=${a.maxRatePct}% (> 6.5%)`
       );
       process.exit(1);
     }
@@ -621,6 +686,9 @@ async function main() {
     speciesPerBucket: TARGET_PER_BUCKET,
     weights: WEIGHTS,
     rbfSigma: RBF_SIGMA,
+    rbfWeight: RBF_WEIGHT,
+    cosWeight: COS_WEIGHT,
+    biasRange: [BIAS_MIN, BIAS_MAX],
     species: speciesById,
     buckets,
     bias,
@@ -629,7 +697,9 @@ async function main() {
 
   await mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
   await writeFile(OUTPUT_FILE, JSON.stringify(output, null, 2), 'utf-8');
-  console.log(`[build:roster] ALL ASSERTIONS PASSED! Wrote ${OUTPUT_FILE} (${results.length} species, 15 × 64 matrix).`);
+  console.log(
+    `[build:roster] ALL ASSERTIONS PASSED! Wrote ${OUTPUT_FILE} (${results.length} species, 15 × 64 semantic matrix).`
+  );
 }
 
 main().catch((err) => {

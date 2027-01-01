@@ -78,7 +78,7 @@ export async function downloadResultCardPng(result: MatchAnalysisResult): Promis
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D 컨텍스트를 생성할 수 없습니다.');
 
-  const { topMatch, physique, radarAxes, rationaleSentences, subCharms } = result;
+  const { topMatch, physique, impressionSummary, radarAxes, rationaleSentences, subCharms } = result;
   const sp = topMatch.species;
   const subMeta = SUBCLUSTER_META[sp.subCluster];
 
@@ -116,18 +116,27 @@ export async function downloadResultCardPng(result: MatchAnalysisResult): Promis
   const dexW = ctx.measureText(dexNo).width;
   ctx.fillText(dexNo, W - 96 - dexW, 122);
 
-  // Physique badge pill
+  // Physique badge pill & Impression summary badge
   const badgeText = `${physique.shortLabel} · 64종 매칭`;
-  ctx.font = '700 26px "Pretendard", sans-serif';
-  const badgeW = ctx.measureText(badgeText).width + 52;
-  drawRoundedRect(ctx, 96, 212, badgeW, 54, 27);
+  ctx.font = '700 23px "Pretendard", sans-serif';
+  const badgeW = ctx.measureText(badgeText).width + 44;
+  drawRoundedRect(ctx, 96, 198, badgeW, 44, 22);
   ctx.fillStyle = '#F6F4EF';
   ctx.fill();
   ctx.strokeStyle = '#E6E0D4';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = '#333842';
-  ctx.fillText(badgeText, 122, 248);
+  ctx.fillText(badgeText, 118, 228);
+
+  const impText = impressionSummary.summaryBadge;
+  ctx.font = '700 22px "Pretendard", sans-serif';
+  const impW = ctx.measureText(impText).width + 40;
+  drawRoundedRect(ctx, 96, 250, impW, 40, 20);
+  ctx.fillStyle = '#FDF0EE';
+  ctx.fill();
+  ctx.fillStyle = '#C5332B';
+  ctx.fillText(impText, 116, 277);
 
   // Sync Rate top right
   ctx.fillStyle = '#5F6673';

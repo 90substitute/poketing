@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "source": "mediapipe-478-pixel-restored-defaults",
+  "generatedAt": "2027-01-01T10:30:00.000Z",
+  "sampleCount": 0,
+  "trimFraction": 0.05,
+  "axes": {
+    "faceAspect": {
+      "mu": 1.28,
+      "sigma": 0.08
+    },
+    "jawTaper": {
+      "mu": 0.22,
+      "sigma": 0.05
+    },
+    "eyeOpenness": {
+      "mu": 0.28,
+      "sigma": 0.05
+    },
+    "canthalTilt": {
+      "mu": 3.0,
+      "sigma": 4.0
+    },
+    "browSlope": {
+      "mu": 6.0,
+      "sigma": 5.0
+    },
+    "mouthRatio": {
+      "mu": 0.45,
+      "sigma": 0.05
+    },
+    "midfaceRatio": {
+      "mu": 0.34,
+      "sigma": 0.04
+    },
+    "eyeSpacing": {
+      "mu": 1.1,
+      "sigma": 0.12
+    }
+  }
+}

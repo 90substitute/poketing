@@ -24,8 +24,15 @@ export function ResultView({ result, onRetest, onJoinPoketing }: ResultViewProps
   const [exportSuccess, setExportSuccess] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const { topMatch, physique, radarAxes, rationaleSentences, subCharms, compatiblePokemon } =
-    result;
+  const {
+    topMatch,
+    physique,
+    impressionSummary,
+    radarAxes,
+    rationaleSentences,
+    subCharms,
+    compatiblePokemon,
+  } = result;
   const sp = topMatch.species;
   const subMeta = SUBCLUSTER_META[sp.subCluster];
 
@@ -82,12 +89,21 @@ export function ResultView({ result, onRetest, onJoinPoketing }: ResultViewProps
         </div>
 
         <div className="p-5">
-          {/* Physique Badge & Sync Rate */}
+          {/* Physique Badge + Intuitive Facial Impression Summary Badge + Sync Rate */}
           <div className="flex items-start justify-between gap-2">
-            <span className="inline-flex items-center rounded-full border border-[#E5DFD2] bg-[#FAF8F4] px-3 py-1 text-[12px] font-bold text-[#333842]">
-              {physique.shortLabel}
-            </span>
-            <div className="text-right">
+            <div className="flex flex-col items-start gap-1.5">
+              <span className="inline-flex items-center rounded-full border border-[#E5DFD2] bg-[#FAF8F4] px-3 py-1 text-[12px] font-bold text-[#333842]">
+                {physique.shortLabel}
+              </span>
+              <span
+                id="result-impression-badge"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FDF0EE] px-3 py-1 text-[12px] font-bold text-[#C5332B]"
+              >
+                <Sparkles className="h-3 w-3 shrink-0" />
+                {impressionSummary.summaryBadge}
+              </span>
+            </div>
+            <div className="shrink-0 text-right">
               <p className="text-[11px] font-semibold text-[#8A919E]">닮은꼴 싱크로율</p>
               <p className="font-display font-mono-num text-[32px] font-extrabold leading-none text-[#E5483F]">
                 {topMatch.syncRate}%

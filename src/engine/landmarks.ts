@@ -6,6 +6,7 @@ const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision
 const FACE_LANDMARKER_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const ANGLE_WARNING_DEG = 15;
+const MAX_CANVAS_DIM = 1024;
 
 let landmarkerPromise: Promise<FaceLandmarker> | null = null;
 
@@ -43,7 +44,6 @@ async function createFaceLandmarker(): Promise<FaceLandmarker> {
         outputFacialTransformationMatrixes: true,
       });
     } catch {
-      // Fallback to CPU delegate when WebGL/GPU context is unavailable
       return await FaceLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: FACE_LANDMARKER_MODEL_URL,
@@ -81,6 +81,27 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/**
+ * Draws image onto an aspect-preserving, EXIF-baked offscreen canvas
+ * so MediaPipe and extractFacialGeometry use the exact same pixel dimensions.
+ */
+function renderToNormalizedCanvas(img: HTMLImageElement): HTMLCanvasElement {
+  const srcW = Math.max(1, img.naturalWidth || img.width);
+  const srcH = Math.max(1, img.naturalHeight || img.height);
+  const scale = Math.min(1, MAX_CANVAS_DIM / Math.max(srcW, srcH));
+  const dstW = Math.max(1, Math.round(srcW * scale));
+  const dstH = Math.max(1, Math.round(srcH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = dstW;
+  canvas.height = dstH;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.drawImage(img, 0, 0, dstW, dstH);
+  }
+  return canvas;
+}
+
 export interface MultiPhotoExtractionResult {
   averagedFeatures8: FeatureVector8;
   qualityReports: FacePhotoQuality[];
@@ -89,7 +110,7 @@ export interface MultiPhotoExtractionResult {
 
 /**
  * Processes 1~3 uploaded photo files strictly inside browser memory.
- * Object URLs are immediately revoked via URL.revokeObjectURL() after each photo is analyzed.
+ * Object URLs and offscreen canvas buffers are immediately released upon completion.
  */
 export async function extractFaceFeaturesFromFiles(
   files: File[],
@@ -114,6 +135,7 @@ export async function extractFaceFeaturesFromFiles(
     );
 
     const objectUrl = URL.createObjectURL(file);
+    let canvas: HTMLCanvasElement | null = null;
     try {
       let img: HTMLImageElement;
       try {
@@ -127,7 +149,8 @@ export async function extractFaceFeaturesFromFiles(
         );
       }
 
-      const result = landmarker.detect(img);
+      canvas = renderToNormalizedCanvas(img);
+      const result = landmarker.detect(canvas);
       const faceCount = result.faceLandmarks?.length ?? 0;
 
       if (faceCount === 0) {
@@ -152,8 +175,8 @@ export async function extractFaceFeaturesFromFiles(
       const matrixData = result.facialTransformationMatrixes?.[0]?.data;
       const extracted = extractFacialGeometry(
         landmarks,
-        img.naturalWidth || img.width,
-        img.naturalHeight || img.height,
+        canvas.width,
+        canvas.height,
         matrixData ? Array.from(matrixData) : undefined
       );
 
@@ -181,7 +204,11 @@ export async function extractFaceFeaturesFromFiles(
 
       vectors.push(extracted.features8);
     } finally {
-      // Absolute Privacy Principle: immediately free object URL memory
+      // Absolute Privacy Principle: immediately release memory & object URL
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
       URL.revokeObjectURL(objectUrl);
     }
   }
@@ -191,4 +218,78 @@ export async function extractFaceFeaturesFromFiles(
     qualityReports,
     hasAnyAngleWarning: qualityReports.some((r) => r.hasAngleWarning),
   };
+}
+
+export interface BatchCalibrationPhotoOutcome {
+  fileName: string;
+  accepted: boolean;
+  reason?: string;
+  features8?: FeatureVector8;
+  rollDeg?: number;
+  yawDeg?: number;
+}
+
+/**
+ * Extracts a single photo strictly in browser memory for the ?debug=1 batch calibrator.
+ * Rejects photos with != 1 face or |roll| > 15° or |yaw| > 15°, always revoking Object URL.
+ */
+export async function extractSinglePhotoForCalibration(
+  file: File
+): Promise<BatchCalibrationPhotoOutcome> {
+  const landmarker = await getFaceLandmarker();
+  const objectUrl = URL.createObjectURL(file);
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    const img = await loadImageElement(objectUrl);
+    canvas = renderToNormalizedCanvas(img);
+    const result = landmarker.detect(canvas);
+    const faceCount = result.faceLandmarks?.length ?? 0;
+
+    if (faceCount !== 1) {
+      return {
+        fileName: file.name,
+        accepted: false,
+        reason: faceCount === 0 ? '얼굴 미감지 (0명)' : `다중 얼굴 감지 (${faceCount}명)`,
+      };
+    }
+
+    const landmarks = result.faceLandmarks[0];
+    const matrixData = result.facialTransformationMatrixes?.[0]?.data;
+    const extracted = extractFacialGeometry(
+      landmarks,
+      canvas.width,
+      canvas.height,
+      matrixData ? Array.from(matrixData) : undefined
+    );
+
+    if (Math.abs(extracted.rollDeg) > ANGLE_WARNING_DEG || Math.abs(extracted.yawDeg) > ANGLE_WARNING_DEG) {
+      return {
+        fileName: file.name,
+        accepted: false,
+        reason: `각도 초과 (Roll ${extracted.rollDeg}°, Yaw ${extracted.yawDeg}°)`,
+        rollDeg: extracted.rollDeg,
+        yawDeg: extracted.yawDeg,
+      };
+    }
+
+    return {
+      fileName: file.name,
+      accepted: true,
+      features8: extracted.features8,
+      rollDeg: extracted.rollDeg,
+      yawDeg: extracted.yawDeg,
+    };
+  } catch (err) {
+    return {
+      fileName: file.name,
+      accepted: false,
+      reason: err instanceof Error ? err.message : '이미지 분석 실패',
+    };
+  } finally {
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    URL.revokeObjectURL(objectUrl);
+  }
 }

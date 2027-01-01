@@ -3,6 +3,9 @@ export type SeekingGender = 'male' | 'female' | 'all';
 export type HeightTier = 0 | 1 | 2;
 export type SilhouetteType = 0 | 1 | 2 | 3 | 4;
 export type SubCluster = 'cute' | 'chic' | 'sharp' | 'warm';
+export type FaceShape = 'round' | 'oval' | 'vline' | 'angular' | 'long';
+export type EyeType = 'puppy' | 'cat' | 'sharp' | 'gentle';
+export type MouthVibe = 'cute' | 'neutral' | 'wide';
 export type PhysiqueBucketKey = `h${HeightTier}_s${SilhouetteType}`;
 export type ContactType = 'openkakao' | 'instagram';
 
@@ -40,6 +43,9 @@ export interface PokemonSpecies {
   homeHeight: HeightTier;
   homeSilhouette: SilhouetteType;
   subCluster: SubCluster;
+  faceShape: FaceShape;
+  eyeType: EyeType;
+  mouthVibe: MouthVibe;
   tagline: string;
   prototype: FeatureVector10;
 }
@@ -48,6 +54,7 @@ export interface BucketAudit {
   count: number;
   subClusterCounts: Record<SubCluster, number>;
   samples: number;
+  activeSpecies?: number;
   minRatePct: number;
   maxRatePct: number;
   meanRatePct: number;
@@ -60,6 +67,9 @@ export interface RosterData {
   speciesPerBucket: number;
   weights: FeatureVector10;
   rbfSigma: number;
+  rbfWeight?: number;
+  cosWeight?: number;
+  biasRange?: [number, number];
   species: Record<string, PokemonSpecies>;
   buckets: Record<PhysiqueBucketKey, number[]>;
   bias: Record<PhysiqueBucketKey, Record<string, number>>;
@@ -120,10 +130,21 @@ export interface RadarAxis {
   score: number; // 0..100
 }
 
+export interface FaceImpressionSummary {
+  faceShape: FaceShape;
+  faceShapeLabel: string;
+  eyeType: EyeType;
+  eyeTypeLabel: string;
+  mouthVibe: MouthVibe;
+  mouthVibeLabel: string;
+  summaryBadge: string;
+}
+
 export interface MatchAnalysisResult {
   physique: PhysiqueResult;
   rawFeatures: FeatureVector10;
   zVector: FeatureVector10;
+  impressionSummary: FaceImpressionSummary;
   topMatch: ScoredPokemon;
   subCharms: ScoredPokemon[];
   compatiblePokemon: CompatibleRecommendation[];

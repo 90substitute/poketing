@@ -30,11 +30,35 @@ npm run build:roster
 ```
 
 ### 파이프라인 동작 요약
-1. `scripts/curatedSeed.mjs`의 엄선 호감형 300종(15체격 셀 × 각 20종, 서브클러스터별 5종)을 읽습니다.
+1. `scripts/curatedSeed.mjs`의 엄선 호감형 300종(15체격 셀 × 각 20종, 서브클러스터별 5종)과 직관적 외형 태그(`faceShape`, `eyeType`, `mouthVibe`)를 읽습니다.
 2. PokeAPI(`pokemon-species/{slug}` → 기본 폼 `varieties`)에서 공식 한글명, 타입, 공식 일러스트 URL을 동시성 8 제한 + `.cache/pokeapi.json` 로컬 캐시로 검증·수집합니다. (오타 슬러그 404 시 즉시 에러 종료)
 3. `|homeHeight - r| <= 1` 하드 제약과 서브클러스터 4종(`cute`, `chic`, `sharp`, `warm`) 균등 선발(각 16종)을 적용해 **15개 버킷 × 정확히 64종**을 배정합니다.
-4. 각 버킷에 대해 시드 고정 표준정규 난수 $z \sim \mathcal{N}(0, I_{10})$ 4,000샘플 Coordinate Ascent를 실행해 전 종 예상 출현율이 `0.8% ~ 2.6%` 이내로 수렴하도록 `bias[bucketKey][pokemonId]`를 사전 계산합니다.
-5. 15개 버킷·64종 무중복·한글명/일러스트 존재·출현율 범위 Assertion을 통과하면 `src/data/roster.generated.json`에 저장합니다.
+4. 각 포켓몬의 10차원 프로토타입을 `faceShape`·`eyeType`·`mouthVibe` 의미 좌표 + 최대 `±0.25` 미세 타이브레이크 오프셋으로 조립하고, 각 버킷에 대해 4,000샘플 Coordinate Ascent(`raw = 0.45*rbf + 0.55*cos`, `bias ∈ [-1.0, +1.0]` 클램핑)를 실행해 `src/data/roster.generated.json`에 저장합니다.
+
+---
+
+## 1-1. 실측 얼굴 50장 기반 `mu`·`sigma` 자동 캘리브레이션
+
+`src/engine/calibration.ts`는 [`src/engine/calibration.generated.json`](./src/engine/calibration.generated.json)을 import하여 Z-score 표준화를 수행합니다. 한국인 실측 분포에 맞게 기준 통계를 업데이트하려면 **Python CLI** 또는 **브라우저 내 일괄 드롭 캘리브레이터** 중 편한 방식을 사용하세요.
+
+### 권장 50장 샘플 수집 기준
+- **인원 구성**: 한국인 성인 남녀 각 25장 내외 (총 40~60장 권장)
+- **촬영 조건**: 정면 시선, 무표정~가벼운 미소, 균일한 조명, 단독 얼굴(1명)
+- **제외 대상**: 측면(Yaw 15° 초과), 고개 기울임(Roll 15° 초과), 과도한 뷰티 필터/왜곡 보정, 선글라스·마스크 착용 사진 (스크립트 품질 게이트에서 1명 초과 및 15° 초과 샘플은 자동 제외됨)
+
+### 방법 A — 로컬 Python CLI (`scripts/calibrate_faces.py`)
+```bash
+pip install -r scripts/requirements-calibration.txt
+python scripts/calibrate_faces.py --dir ./calibration_faces --apply
+npm run build:roster && npm run build
+```
+- `src/engine/features.ts`와 100% 동일한 MediaPipe 478 랜드마크 인덱스·픽셀 종횡비 복원·Roll 역회전·degree 단위를 적용합니다.
+- 상·하위 5% 절사 평균(`mu`)과 표준편차(`sigma`), 축별 min/p10/p50/p90/max 리포트를 출력하고 `--apply` 시 `src/engine/calibration.generated.json`을 자동 갱신하며 15체격 버킷 포켓몬 분산 시뮬레이션 결과를 함께 출력합니다.
+
+### 방법 B — 브라우저 내 일괄 드롭 캘리브레이터 (Python 미설치 환경)
+1. 앱을 `?debug=1` (또는 `#/?debug=1`)로 열고 하단 개발자 패널의 **`실측 배치`** 탭을 클릭합니다.
+2. 정면 얼굴 사진 10~100장을 한 번에 다중 선택하거나 드래그앤드롭하면 브라우저 메모리에서 순차 분석(서버 전송 0%, 즉시 URL 해제) 후 절사 `mu`·`sigma`와 실측 포켓몬 출현 분포표를 즉시 계산합니다.
+3. **`calibration.generated.json 저장`** 버튼으로 내려받아 `src/engine/calibration.generated.json`에 덮어쓴 뒤 `npm run build`를 실행하세요.
 
 ---
 
