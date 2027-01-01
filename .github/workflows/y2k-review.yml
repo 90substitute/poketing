@@ -1,0 +1,51 @@
+name: Y2K review
+on:
+  push:
+    branches: [design/dark-y2k-lab]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build && npm run lint -- --deny-warnings
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ripgrep
+          ! rg 'lucide-react|linear-gradient|radial-gradient|backdrop-blur|shadow-(sm|md|lg|xl)|rounded-(lg|xl|2xl|3xl|full)' src/components/DesignMockupLab.tsx src/styles/y2kDarkTokens.css
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          npm run preview &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch();
+          const p = await browser.newPage({viewport:{width:390,height:844}});
+          p.on('pageerror', e=>{console.error(e);process.exitCode=1});
+          await p.goto('http://localhost:4173/');
+          await p.waitForSelector('#root > :first-child');
+          if(await p.locator('.pk-os').count()) throw Error('default route');
+          await p.goto('http://localhost:4173/?mockups=1');
+          for(let i=0;i<3;i++){
+            await p.locator('nav > div').first().locator('button').nth(i).click();
+            for(let j=0;j<5;j++){
+              await p.locator('nav > div').last().locator('button').nth(j).click();
+              await p.waitForSelector(j===4?'dialog[open]':'article header');
+              console.log(i,j,await p.locator('article header').innerText());
+              if(await p.evaluate(()=>document.documentElement.scrollWidth>390)) throw Error('overflow');
+              if(j===4) await p.keyboard.press('Escape');
+            }
+          }
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: y2k-preview
+          path: dist
