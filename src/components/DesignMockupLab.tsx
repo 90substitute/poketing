@@ -1,26 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { POKEMON_TYPE_META, ROSTER } from '../data/roster';
+import { useEffect, useRef, useState } from 'react';
+import { ROSTER } from '../data/roster';
 import type { PokemonSpecies } from '../types/poketing';
+import '../styles/y2kDarkTokens.css';
 
-type MockupTheme = 'paper' | 'y2k' | 'night';
-type MockupScreen = 'landing' | 'result' | 'matching';
 type ImageMode = 'pixel' | 'framed';
-
-interface SampleSpecimen {
-  slug: string;
-  species: PokemonSpecies;
-  physiqueLabel: string;
-  syncRate: number;
-  stats: Array<{ label: string; value: number }>;
-  drySummary: string;
-  matchPersona: {
-    nickname: string;
-    age: number;
-    region: string;
-    mutualRate: number;
-    bio: string;
-  };
-}
 
 const SAMPLE_CONFIGS = [
   {
@@ -97,158 +80,6 @@ const SAMPLE_CONFIGS = [
   },
 ] as const;
 
-// =============================================================================
-// Custom 12x12 / 16x16 Crisp Pixel SVG Icons (ZERO lucide-react, ZERO emojis)
-// =============================================================================
-function PixelPokeballIcon({
-  size = 16,
-  topColor = '#D9383A',
-  inkColor = '#1A1A1A',
-  bodyColor = '#FAF9F4',
-}: {
-  size?: number;
-  topColor?: string;
-  inkColor?: string;
-  bodyColor?: string;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      {/* Outer border */}
-      <rect x="5" y="1" width="6" height="1" fill={inkColor} />
-      <rect x="3" y="2" width="2" height="1" fill={inkColor} />
-      <rect x="11" y="2" width="2" height="1" fill={inkColor} />
-      <rect x="2" y="3" width="1" height="2" fill={inkColor} />
-      <rect x="13" y="3" width="1" height="2" fill={inkColor} />
-      <rect x="1" y="5" width="1" height="6" fill={inkColor} />
-      <rect x="14" y="5" width="1" height="6" fill={inkColor} />
-      <rect x="2" y="11" width="1" height="2" fill={inkColor} />
-      <rect x="13" y="11" width="1" height="2" fill={inkColor} />
-      <rect x="3" y="13" width="2" height="1" fill={inkColor} />
-      <rect x="11" y="13" width="2" height="1" fill={inkColor} />
-      <rect x="5" y="14" width="6" height="1" fill={inkColor} />
-
-      {/* Top red half */}
-      <rect x="5" y="2" width="6" height="1" fill={topColor} />
-      <rect x="3" y="3" width="10" height="2" fill={topColor} />
-      <rect x="2" y="5" width="12" height="2" fill={topColor} />
-
-      {/* Bottom white half */}
-      <rect x="2" y="9" width="12" height="2" fill={bodyColor} />
-      <rect x="3" y="11" width="10" height="2" fill={bodyColor} />
-      <rect x="5" y="13" width="6" height="1" fill={bodyColor} />
-
-      {/* Center band & button */}
-      <rect x="2" y="7" width="12" height="2" fill={inkColor} />
-      <rect x="6" y="6" width="4" height="4" fill={inkColor} />
-      <rect x="7" y="7" width="2" height="2" fill={bodyColor} />
-    </svg>
-  );
-}
-
-function PixelHeartIcon({ size = 12, color = '#D9383A' }: { size?: number; color?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 12 12"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect x="2" y="2" width="3" height="1" fill={color} />
-      <rect x="7" y="2" width="3" height="1" fill={color} />
-      <rect x="1" y="3" width="5" height="2" fill={color} />
-      <rect x="6" y="3" width="5" height="2" fill={color} />
-      <rect x="1" y="5" width="10" height="2" fill={color} />
-      <rect x="2" y="7" width="8" height="1" fill={color} />
-      <rect x="3" y="8" width="6" height="1" fill={color} />
-      <rect x="4" y="9" width="4" height="1" fill={color} />
-      <rect x="5" y="10" width="2" height="1" fill={color} />
-    </svg>
-  );
-}
-
-function PixelSaveIcon({ size = 12, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 12 12"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect x="1" y="1" width="9" height="1" fill={color} />
-      <rect x="1" y="2" width="1" height="9" fill={color} />
-      <rect x="10" y="2" width="1" height="9" fill={color} />
-      <rect x="1" y="10" width="10" height="1" fill={color} />
-      <rect x="3" y="2" width="5" height="3" fill={color} />
-      <rect x="3" y="7" width="6" height="3" fill={color} />
-      <rect x="4" y="8" width="4" height="1" fill="#FFFFFF" />
-    </svg>
-  );
-}
-
-function PixelLockIcon({ size = 12, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 12 12"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect x="4" y="1" width="4" height="1" fill={color} />
-      <rect x="3" y="2" width="1" height="3" fill={color} />
-      <rect x="8" y="2" width="1" height="3" fill={color} />
-      <rect x="2" y="5" width="8" height="6" fill={color} />
-      <rect x="5" y="7" width="2" height="2" fill="#FFFFFF" />
-    </svg>
-  );
-}
-
-function PixelWindowControl({ kind }: { kind: 'min' | 'max' | 'close' }) {
-  return (
-    <span className="y2k-btn inline-flex h-[18px] w-[18px] items-center justify-center bg-[#DCE2EA] text-[#1A1A1A]">
-      <svg width={10} height={10} viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
-        {kind === 'min' && <rect x="2" y="7" width="6" height="1" fill="#1A1A1A" />}
-        {kind === 'max' && (
-          <>
-            <rect x="1" y="1" width="8" height="2" fill="#1A1A1A" />
-            <rect x="1" y="3" width="1" height="6" fill="#1A1A1A" />
-            <rect x="8" y="3" width="1" height="6" fill="#1A1A1A" />
-            <rect x="1" y="8" width="8" height="1" fill="#1A1A1A" />
-          </>
-        )}
-        {kind === 'close' && (
-          <>
-            <rect x="2" y="2" width="1" height="1" fill="#1A1A1A" />
-            <rect x="3" y="3" width="1" height="1" fill="#1A1A1A" />
-            <rect x="4" y="4" width="2" height="2" fill="#1A1A1A" />
-            <rect x="6" y="6" width="1" height="1" fill="#1A1A1A" />
-            <rect x="7" y="7" width="1" height="1" fill="#1A1A1A" />
-            <rect x="7" y="2" width="1" height="1" fill="#1A1A1A" />
-            <rect x="6" y="3" width="1" height="1" fill="#1A1A1A" />
-            <rect x="3" y="6" width="1" height="1" fill="#1A1A1A" />
-            <rect x="2" y="7" width="1" height="1" fill="#1A1A1A" />
-          </>
-        )}
-      </svg>
-    </span>
-  );
-}
-
-// =============================================================================
-// 64x64 Offscreen Canvas Pixelation Filter (Gen 1 ~ Gen 9 Visual Unification)
-// =============================================================================
 const pixelSpriteCache = new Map<string, string>();
 const pixelSpriteInFlight = new Map<string, Promise<string>>();
 
@@ -283,7 +114,7 @@ async function pixelateArtworkTo64(url: string): Promise<string> {
       imgEl = await new Promise<HTMLImageElement>((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error('Image decode failed'));
+        img.onerror = () => { URL.revokeObjectURL(img.src); reject(new Error('Image decode failed')); };
         img.src = objectUrl!;
       });
       srcWidth = imgEl.naturalWidth || imgEl.width;
@@ -320,9 +151,9 @@ async function pixelateArtworkTo64(url: string): Promise<string> {
         if (d[i + 3] < 115) {
           d[i + 3] = 0;
         } else {
-          d[i] = Math.min(255, Math.round(d[i] / 16) * 16);
-          d[i + 1] = Math.min(255, Math.round(d[i + 1] / 16) * 16);
-          d[i + 2] = Math.min(255, Math.round(d[i + 2] / 16) * 16);
+          d[i] = Math.min(255, Math.round(d[i] / 8) * 8);
+          d[i + 1] = Math.min(255, Math.round(d[i + 1] / 8) * 8);
+          d[i + 2] = Math.min(255, Math.round(d[i + 2] / 8) * 8);
           d[i + 3] = 255;
         }
       }
@@ -396,1088 +227,250 @@ function PokemonPixelSprite({
   );
 }
 
-function formatDexNo(id: number): string {
-  return `NO.${String(id).padStart(3, '0')}`;
-}
 
-function getKoreanTypes(species: PokemonSpecies): string {
-  return species.types.map((t) => POKEMON_TYPE_META[t]?.ko ?? t).join(' / ');
-}
+const samples = SAMPLE_CONFIGS.map(config => ({
+  ...config,
+  species: Object.values(ROSTER.species).find(p => p.slug === config.slug) ?? ROSTER.species[448],
+}));
+const skins = ['V1. 코발트 OS', 'V2. 미드나잇 퍼플-슬레이트', 'V3. 스틸 모노'];
+const pages = ['랜딩', '분석 입력', '결과 카드', '매칭 카드', '성사 팝업'];
+const shapes = ['슬림', '표준', '탄탄', '근육', '포근'];
 
-function hasBatchim(word: string): boolean {
-  const last = word.charCodeAt(word.length - 1);
-  if (last < 0xac00 || last > 0xd7a3) return false;
-  return (last - 0xac00) % 28 !== 0;
-}
-
-// =============================================================================
-// 8-Bit Segmented Stat Bar (Replaces complex radar chart)
-// =============================================================================
-function PixelStatBar({
-  label,
-  value,
-  fillColor,
-  emptyColor,
-  borderColor,
-  textColor,
-  labelColor,
-}: {
-  label: string;
-  value: number;
-  fillColor: string;
-  emptyColor: string;
-  borderColor: string;
-  textColor: string;
-  labelColor: string;
+function Choices({label, items, value, change}: {
+  label: string; items: string[]; value: number; change: (i: number) => void;
 }) {
-  const segments = 10;
-  const filled = Math.max(1, Math.min(segments, Math.round(value / 10)));
-
-  return (
-    <div className="flex items-center gap-3">
-      <span className="font-pixel w-10 shrink-0 text-[12px] font-bold" style={{ color: labelColor }}>
-        {label}
-      </span>
-      <div className="flex flex-1 gap-[3px]" aria-label={`${label} ${value}점`}>
-        {Array.from({ length: segments }).map((_, idx) => (
-          <span
-            key={idx}
-            className="h-[10px] flex-1"
-            style={{
-              backgroundColor: idx < filled ? fillColor : emptyColor,
-              border: `1px solid ${borderColor}`,
-            }}
-          />
-        ))}
-      </div>
-      <span
-        className="font-pixel-mono w-7 shrink-0 text-right text-[12px] font-bold"
-        style={{ color: textColor }}
-      >
-        {value}
-      </span>
-    </div>
-  );
+  return <div className="pk-row" role="group" aria-label={label}>
+    {items.map((item,i) => <button key={item} aria-pressed={i===value}
+      onClick={()=>change(i)}>{item}</button>)}
+  </div>;
 }
 
-// =============================================================================
-// THEME A: 포켓 페이퍼 (GBA Pocket × Indie Design Studio)
-// Palette: BG #F2F1E8 | Card #FAF9F4 | Ink #1A1A1A | Sub #6B6A63 | Accent #D9383A
-// =============================================================================
-function ThemeAPaper({
-  screen,
-  imageMode,
-  active,
-  allSamples,
-  liked,
-  onSelectSpecimen,
-  onNavigate,
-  onToggleLike,
-  onNextSpecimen,
-}: {
-  screen: MockupScreen;
-  imageMode: ImageMode;
-  active: SampleSpecimen;
-  allSamples: SampleSpecimen[];
-  liked: boolean;
-  onSelectSpecimen: (index: number) => void;
-  onNavigate: (next: MockupScreen) => void;
-  onToggleLike: () => void;
-  onNextSpecimen: () => void;
-}) {
-  return (
-    <div
-      id="mockup-canvas-paper"
-      className="flex min-h-[680px] flex-col justify-between bg-[#F2F1E8] p-5 text-[#1A1A1A]"
-    >
-      {/* Top Masthead */}
-      <header className="flex items-center justify-between border-b-2 border-[#1A1A1A] pb-3">
-        <div className="flex items-center gap-2">
-          <PixelPokeballIcon size={16} topColor="#D9383A" inkColor="#1A1A1A" bodyColor="#FAF9F4" />
-          <span className="font-pixel text-[15px] font-bold tracking-tight">POKETING</span>
-        </div>
-        <span className="font-pixel-mono text-[11px] text-[#6B6A63]">DEX 15×64</span>
-      </header>
-
-      {/* Screen Content */}
-      <div className="my-5 flex-1">
-        {screen === 'landing' && (
-          <div className="flex flex-col gap-5">
-            <section className="border-2 border-[#1A1A1A] bg-[#FAF9F4] p-5 shadow-[3px_3px_0_#1A1A1A]">
-              {/* Block 1: Headline + dry microcopy */}
-              <p className="font-pixel-mono text-[11px] text-[#6B6A63]">EDITION 01 / PAPER</p>
-              <h2 className="font-pixel mt-2 text-[22px] font-bold leading-[1.35] tracking-tight">
-                얼굴은 숨기고
-                <br />
-                도감으로 만난다.
-              </h2>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#6B6A63]">
-                사진은 브라우저에서 분석 후 즉시 폐기.
-              </p>
-
-              {/* Block 2: 3-up real specimen strip */}
-              <div className="mt-5 grid grid-cols-3 gap-2">
-                {allSamples.slice(0, 3).map((item, idx) => (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    onClick={() => onSelectSpecimen(idx)}
-                    className="flex cursor-pointer flex-col items-center border-2 border-[#1A1A1A] bg-[#F2F1E8] px-1 py-2.5 transition-transform active:translate-x-[1px] active:translate-y-[1px]"
-                  >
-                    <PokemonPixelSprite species={item.species} mode={imageMode} size={64} />
-                    <span className="font-pixel mt-1.5 text-[11px] font-bold text-[#1A1A1A]">
-                      {item.species.koName}
-                    </span>
-                    <span className="font-pixel-mono text-[10px] text-[#6B6A63]">
-                      {formatDexNo(item.species.id)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Block 3: Two tactile buttons */}
-              <div className="mt-6 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('result')}
-                  className="font-pixel flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-[#1A1A1A] bg-[#D9383A] py-3.5 text-[14px] font-bold text-[#FAF9F4] shadow-[3px_3px_0_#1A1A1A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  <span>▶</span>
-                  닮은 포켓몬 찾기
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('matching')}
-                  className="font-pixel flex w-full cursor-pointer items-center justify-center border-2 border-[#1A1A1A] bg-[#FAF9F4] py-3 text-[13px] font-bold text-[#1A1A1A] shadow-[3px_3px_0_#1A1A1A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  내 매칭 보기
-                </button>
-              </div>
-            </section>
-
-            <div className="flex items-center justify-between border-2 border-[#1A1A1A] bg-[#FAF9F4] px-4 py-3 text-[12px] text-[#6B6A63]">
-              <span className="flex items-center gap-2 font-medium text-[#1A1A1A]">
-                <PixelLockIcon size={12} color="#1A1A1A" />
-                사진 서버 전송 0건
-              </span>
-              <span className="font-pixel-mono text-[11px]">ON-DEVICE</span>
-            </div>
-          </div>
-        )}
-
-        {screen === 'result' && (
-          <section className="border-2 border-[#1A1A1A] bg-[#FAF9F4] p-5 shadow-[3px_3px_0_#1A1A1A]">
-            {/* Block 1: Dex number + Physique meta */}
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-pixel text-[17px] font-bold">
-                {formatDexNo(active.species.id)} · {active.species.koName}
-              </h2>
-              <span className="font-pixel-sm text-[11px] text-[#6B6A63]">
-                {active.physiqueLabel}
-              </span>
-            </div>
-
-            {/* Block 2: Square pixel specimen frame + Big Sync Rate */}
-            <div className="mt-4 flex items-end gap-4">
-              <div className="flex h-[168px] w-[168px] shrink-0 items-center justify-center border-2 border-[#1A1A1A] bg-[#F2F1E8] p-2">
-                <PokemonPixelSprite species={active.species} mode={imageMode} size={144} />
-              </div>
-              <div className="flex flex-1 flex-col justify-between pb-1">
-                <span className="font-pixel-sm text-[11px] text-[#6B6A63]">
-                  {getKoreanTypes(active.species)}
-                </span>
-                <div className="mt-4">
-                  <p className="font-pixel-sm text-[11px] text-[#6B6A63]">싱크로율</p>
-                  <p className="font-pixel-mono mt-0.5 text-[40px] font-bold leading-none text-[#D9383A]">
-                    {active.syncRate}%
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Block 3: 3-Row 8-Bit Stat Bars */}
-            <div className="mt-5 space-y-2.5 border-y-2 border-[#1A1A1A] py-4">
-              {active.stats.map((st) => (
-                <PixelStatBar
-                  key={st.label}
-                  label={st.label}
-                  value={st.value}
-                  fillColor="#1A1A1A"
-                  emptyColor="#F2F1E8"
-                  borderColor="#1A1A1A"
-                  textColor="#1A1A1A"
-                  labelColor="#6B6A63"
-                />
-              ))}
-            </div>
-
-            {/* Block 4: 1-line summary + 2 action buttons */}
-            <p className="mt-4 text-[13px] leading-relaxed text-[#1A1A1A]">{active.drySummary}</p>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                className="font-pixel flex cursor-pointer items-center justify-center gap-1.5 border-2 border-[#1A1A1A] bg-[#FAF9F4] py-3 text-[13px] font-bold text-[#1A1A1A] shadow-[3px_3px_0_#1A1A1A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-              >
-                <PixelSaveIcon size={12} color="#1A1A1A" />
-                저장
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('matching')}
-                className="font-pixel flex cursor-pointer items-center justify-center gap-1.5 border-2 border-[#1A1A1A] bg-[#D9383A] py-3 text-[13px] font-bold text-[#FAF9F4] shadow-[3px_3px_0_#1A1A1A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-              >
-                <span>▶</span>
-                포켓팅 참여
-              </button>
-            </div>
-          </section>
-        )}
-
-        {screen === 'matching' && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="font-pixel font-bold">오늘의 매칭</span>
-              <span className="font-pixel-mono text-[#6B6A63]">
-                성사함 02 · 상호 하트 시 연락처 공개
-              </span>
-            </div>
-
-            <section className="border-2 border-[#1A1A1A] bg-[#FAF9F4] p-5 shadow-[3px_3px_0_#1A1A1A]">
-              {/* Block 1: Nickname / Region + Mutual Rate */}
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-pixel text-[18px] font-bold">
-                  {active.matchPersona.nickname} · {active.matchPersona.age}
-                </h2>
-                <span className="font-pixel-mono text-[15px] font-bold text-[#D9383A]">
-                  상호 {active.matchPersona.mutualRate}%
-                </span>
-              </div>
-
-              {/* Block 2: Specimen + Physique */}
-              <div className="mt-4 flex items-center gap-4 border-2 border-[#1A1A1A] bg-[#F2F1E8] p-3">
-                <PokemonPixelSprite species={active.species} mode={imageMode} size={112} />
-                <div className="space-y-1.5">
-                  <p className="font-pixel-mono text-[11px] text-[#6B6A63]">
-                    {formatDexNo(active.species.id)}
-                  </p>
-                  <p className="font-pixel text-[16px] font-bold">{active.species.koName}</p>
-                  <p className="font-pixel-sm text-[11px] text-[#6B6A63]">
-                    {active.physiqueLabel}
-                  </p>
-                  <p className="font-pixel-sm text-[11px] text-[#6B6A63]">
-                    {active.matchPersona.region}
-                  </p>
-                </div>
-              </div>
-
-              {/* Block 3: Dry Bio */}
-              <p className="mt-4 text-[13px] leading-relaxed text-[#1A1A1A]">
-                “{active.matchPersona.bio}”
-              </p>
-
-              {/* Block 4: 2 tactile buttons */}
-              <div className="mt-5 grid grid-cols-5 gap-3">
-                <button
-                  type="button"
-                  onClick={onNextSpecimen}
-                  className="font-pixel col-span-2 flex cursor-pointer items-center justify-center gap-1 border-2 border-[#1A1A1A] bg-[#FAF9F4] py-3 text-[13px] font-bold text-[#1A1A1A] shadow-[3px_3px_0_#1A1A1A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  × 패스
-                </button>
-                <button
-                  type="button"
-                  onClick={onToggleLike}
-                  className="font-pixel col-span-3 flex cursor-pointer items-center justify-center gap-2 border-2 border-[#1A1A1A] py-3 text-[13px] font-bold shadow-[3px_3px_0_#1A1A1A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                  style={{
-                    backgroundColor: liked ? '#1A1A1A' : '#D9383A',
-                    color: '#FAF9F4',
-                  }}
-                >
-                  <PixelHeartIcon size={12} color={liked ? '#D9383A' : '#FAF9F4'} />
-                  {liked ? '하트 전송됨' : '하트 보내기'}
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <footer className="flex items-center justify-between border-t border-[#1A1A1A]/25 pt-3 font-pixel-mono text-[10px] text-[#6B6A63]">
-        <span>시안 A · 포켓 페이퍼</span>
-        <span>390PX MOBILE</span>
-      </footer>
-    </div>
-  );
+function Meter({value}: {value: number}) {
+  return <span className="pk-meter" aria-hidden="true">
+    {Array.from({length:24},(_,i)=><i key={i} data-lit={i<Math.round(value*.24)}/>)}
+  </span>;
 }
 
-// =============================================================================
-// THEME B: Y2K 픽셀 OS (Retro Desktop × 2000s Korean Web)
-// Palette: Dot BG #DCE2EA | Window #FFFFFF | Title #2447E5 | Bevel #FFF/#4A5568 | Heart #FF4D79
-// =============================================================================
-function Y2KWindow({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="y2k-bevel-out bg-[#ECEFF4] p-[3px]">
-      {/* OS Title Bar */}
-      <div className="flex items-center justify-between bg-[#2447E5] px-2 py-1.5 text-white">
-        <div className="flex items-center gap-1.5">
-          <PixelPokeballIcon size={14} topColor="#FF4D79" inkColor="#1A1A1A" bodyColor="#FFFFFF" />
-          <span className="font-pixel-mono text-[11px] font-bold tracking-wide">{title}</span>
-        </div>
-        <div className="flex items-center gap-[3px]">
-          <PixelWindowControl kind="min" />
-          <PixelWindowControl kind="max" />
-          <PixelWindowControl kind="close" />
-        </div>
+function Contact({close}: {close:()=>void}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const [kind,setKind] = useState(0);
+  const [status,setStatus] = useState('');
+  useEffect(()=>{
+    const el = dialog.current!;
+    el.showModal();
+    return ()=>el.close();
+  },[]);
+  async function copy(){
+    const input = field.current!;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      setStatus('복사 완료');
+    } catch {
+      input.focus();
+      input.select();
+      setStatus('선택한 ID를 직접 복사해 주세요.');
+    }
+  }
+  return <dialog ref={dialog} onCancel={close} className="pk-window" aria-label="매칭 성사">
+    <header>MATCH_CONFIRMED.MSG<button aria-label="닫기" onClick={close}>×</button></header>
+    <section>
+      <h2><em>♥</em> 서로 하트를 보냈어요.</h2>
+      <Choices label="연락처" items={['오픈카톡','인스타']} value={kind}
+        change={i=>{setKind(i); setStatus('');}}/>
+      <div className="pk-row">
+        <input ref={field} aria-label="샘플 ID" readOnly value={kind?'@pkt_demo_042':'PKT_DEMO_042'}/>
+        <button onClick={copy}>복사</button>
       </div>
-
-      {/* Window Client Area */}
-      <div className="mt-[3px] bg-[#FFFFFF] p-4">{children}</div>
+      <small role="status">{status || '샘플 ID · 먼저 인사해 볼까요?'}</small>
     </section>
-  );
+  </dialog>;
 }
 
-function ThemeBY2KOS({
-  screen,
-  imageMode,
-  active,
-  allSamples,
-  liked,
-  onSelectSpecimen,
-  onNavigate,
-  onToggleLike,
-  onNextSpecimen,
-}: {
-  screen: MockupScreen;
-  imageMode: ImageMode;
-  active: SampleSpecimen;
-  allSamples: SampleSpecimen[];
-  liked: boolean;
-  onSelectSpecimen: (index: number) => void;
-  onNavigate: (next: MockupScreen) => void;
-  onToggleLike: () => void;
-  onNextSpecimen: () => void;
-}) {
-  return (
-    <div
-      id="mockup-canvas-y2k"
-      className="y2k-desktop-dots flex min-h-[680px] flex-col justify-between text-[#1A1A1A]"
-    >
-      {/* Desktop Workspace */}
-      <div className="flex flex-1 flex-col justify-center p-4">
-        {screen === 'landing' && (
-          <Y2KWindow title="POKETING.EXE">
-            {/* Block 1: Path + Headline */}
-            <div className="y2k-bevel-in bg-[#F4F6FA] px-2.5 py-1.5 font-pixel-mono text-[10px] text-[#4A5568]">
-              C:\POKETING\START.EXE
-            </div>
+export function DesignMockupLab(){
+  const [skin,setSkin] = useState(0);
+  const [page,go] = useState(2);
+  const [mode,setMode] = useState(0);
+  const [dark,setDark] = useState(0);
+  const [index,pick] = useState(0);
+  const [sex,setSex] = useState(0);
+  const [height,setHeight] = useState('172');
+  const [shape,setShape] = useState(2);
+  const [levels,setLevels] = useState([64,40]);
+  const [photo,setPhoto] = useState('');
+  const [note,setNote] = useState('');
+  const card = useRef<HTMLElement>(null);
+  useEffect(()=>()=>{if(photo) URL.revokeObjectURL(photo);},[photo]);
 
-            <div className="mt-4">
-              <h2 className="font-pixel text-[20px] font-bold leading-[1.35] text-[#1A1A1A]">
-                닮은 포켓몬 찾고
-                <br />
-                블라인드 매칭.
-              </h2>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#4A5568]">
-                사진은 RAM에서만 읽고 바로 닫음. 저장 안 함.
-              </p>
-            </div>
+  const sample = samples[page>=3?index:0];
+  const {species,matchPersona:user} = sample;
+  const dex = String(species.id).padStart(3,'0');
+  const id = String(42+index).padStart(3,'0');
+  const tier = +height - (sex ? 0 : 12);
+  const bucket = ('h'+(tier<158?0:tier<169?1:2)+'_s'+shape) as keyof typeof ROSTER.buckets;
+  const result = page===2;
+  const title = ['POKETING.EXE','SCAN_INPUT.SYS','RESULT_NO'+dex+'.DAT','USER_'+id+'.PKT'][Math.min(page,3)];
+  function upload(file?:File){
+    if(!file) return;
+    if(!file.type.startsWith('image/')) { setNote('이미지 파일을 골라 주세요.'); return; }
+    setPhoto(URL.createObjectURL(file));
+    setNote('');
+  }
+  async function save(){
+    const root = card.current!;
+    const style = getComputedStyle(root);
+    const color = (name:string)=>style.getPropertyValue('--pk-'+name).trim();
+    const canvas = document.createElement('canvas');
+    canvas.width=1080;
+    canvas.height=1350;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) return;
+    try {
+      const img = new Image();
+      img.crossOrigin='anonymous';
+      img.src=mode?species.artworkUrl:await pixelateArtworkTo64(species.artworkUrl);
+      await Promise.all([img.decode(),document.fonts.ready]);
+      ctx.scale(3,3);
+      function rect(x:number,y:number,w:number,h:number,c:string){
+        ctx!.fillStyle=color(c);
+        ctx!.fillRect(x,y,w,h);
+      }
+      function print(t:string,x:number,y:number,size=12,c='ink'){
+        ctx!.font=size+'px Galmuri11, monospace';
+        ctx!.fillStyle=color(c);
+        ctx!.fillText(t,x,y,324);
+      }
+      rect(0,0,360,450,'face');
+      rect(4,4,352,32,'title');
+      print(title,16,25);
+      print('□ ×',316,25);
+      rect(16,48,328,204,'lcd');
+      for(let x=20;x<344;x+=8) for(let y=52;y<252;y+=8) rect(x,y,1,1,'dot');
+      ctx.imageSmoothingEnabled=!!mode;
+      if(dark){
+        ctx.filter='drop-shadow(3px 0 0 #c4cbdb88) drop-shadow(-3px 0 0 #c4cbdb88) drop-shadow(0 3px 0 #c4cbdb77) drop-shadow(0 -3px 0 #c4cbdb77)';
+      }
+      ctx.drawImage(img,84,54,192,192);
+      ctx.filter='none';
+      print('No.'+dex,16,277,12,'muted');
+      print(species.koName,16,307,24);
+      print(sample.syncRate+'%',248,305,36,skin===2?'ink':'heart');
+      sample.stats.forEach(({label,value},i)=>{
+        const y=326+i*22;
+        print(label,16,y+10);
+        for(let j=0;j<24;j++) rect(56+j*10,y,8,10,j<Math.round(value*.24)?'ink':'hi');
+        print(String(value),320,y+10);
+      });
+      print(sample.drySummary,16,406);
+      print('POKETING   /   PROFILE  '+dex,16,435,11,'muted');
+      const link=document.createElement('a');
+      link.download=title.replace('.DAT','.png');
+      link.href=canvas.toDataURL();
+      link.click();
+      setNote('');
+    } catch { setNote('이미지를 저장하지 못했어요.'); }
+  }
 
-            {/* Block 2: 2x2 Desktop Icon Tray */}
-            <div className="y2k-bevel-in mt-4 grid grid-cols-2 gap-2 bg-[#F7F9FC] p-3">
-              {allSamples.map((item, idx) => (
-                <button
-                  key={item.slug}
-                  type="button"
-                  onClick={() => onSelectSpecimen(idx)}
-                  className="flex cursor-pointer items-center gap-2 border border-transparent px-1.5 py-1.5 text-left hover:border-[#2447E5] hover:bg-[#E7EEFF]"
-                >
-                  <PokemonPixelSprite species={item.species} mode={imageMode} size={44} />
-                  <div className="min-w-0">
-                    <p className="font-pixel truncate text-[11px] font-bold">
-                      {item.species.koName}
-                    </p>
-                    <p className="font-pixel-mono text-[10px] text-[#4A5568]">
-                      {formatDexNo(item.species.id)}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
+  const viewport = <div className="pk-lcd">
+    <span>+<br/>+</span>
+    <PokemonPixelSprite species={species} mode={mode?'framed':'pixel'} size={192}/>
+    <span>+<br/>+</span>
+  </div>;
 
-            {/* Block 3: Dialog Action Buttons */}
-            <div className="mt-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => onNavigate('result')}
-                className="y2k-btn font-pixel flex w-full cursor-pointer items-center justify-center gap-2 bg-[#2447E5] py-3 text-[13px] font-bold text-white"
-              >
-                <span>▶</span>
-                분석 시작하기
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('matching')}
-                className="y2k-btn font-pixel flex w-full cursor-pointer items-center justify-center gap-1.5 bg-[#ECEFF4] py-2.5 text-[12.5px] font-bold text-[#1A1A1A]"
-              >
-                <PixelHeartIcon size={12} color="#FF4D79" />
-                매칭함 열기
-              </button>
-            </div>
-          </Y2KWindow>
-        )}
-
-        {screen === 'result' && (
-          <Y2KWindow title="DEX_RESULT.EXE — 도감 등록 완료">
-            {/* Block 1: Status bar */}
-            <div className="flex items-center justify-between border-b-2 border-[#DCE2EA] pb-2.5">
-              <div>
-                <span className="font-pixel-mono text-[11px] font-bold text-[#2447E5]">
-                  {formatDexNo(active.species.id)}
-                </span>
-                <h2 className="font-pixel text-[18px] font-bold text-[#1A1A1A]">
-                  {active.species.koName}
-                </h2>
-              </div>
-              <div className="y2k-bevel-in bg-[#F4F6FA] px-3 py-1 text-right">
-                <span className="block font-pixel-sm text-[10px] text-[#4A5568]">싱크로</span>
-                <span className="font-pixel-mono text-[22px] font-bold leading-none text-[#FF4D79]">
-                  {active.syncRate}%
-                </span>
-              </div>
-            </div>
-
-            {/* Block 2: Sunken Sprite Viewport */}
-            <div className="y2k-bevel-in mt-3.5 flex flex-col items-center bg-[#F4F6FA] py-4">
-              <PokemonPixelSprite species={active.species} mode={imageMode} size={144} />
-              <span className="font-pixel-sm mt-2 text-[11px] text-[#4A5568]">
-                {active.physiqueLabel} · {getKoreanTypes(active.species)}
-              </span>
-            </div>
-
-            {/* Block 3: OS Progress Stat Bars + 1-line summary */}
-            <div className="mt-4 space-y-2">
-              {active.stats.map((st) => (
-                <PixelStatBar
-                  key={st.label}
-                  label={st.label}
-                  value={st.value}
-                  fillColor="#2447E5"
-                  emptyColor="#ECEFF4"
-                  borderColor="#4A5568"
-                  textColor="#1A1A1A"
-                  labelColor="#4A5568"
-                />
-              ))}
-            </div>
-
-            <p className="y2k-bevel-in mt-3.5 bg-[#FAFBFD] px-3 py-2.5 text-[12.5px] leading-relaxed text-[#1A1A1A]">
-              {active.drySummary}
-            </p>
-
-            {/* Block 4: Two Dialog Buttons */}
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                className="y2k-btn font-pixel flex cursor-pointer items-center justify-center gap-1.5 bg-[#ECEFF4] py-2.5 text-[12.5px] font-bold text-[#1A1A1A]"
-              >
-                <PixelSaveIcon size={12} color="#1A1A1A" />
-                PNG 저장
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('matching')}
-                className="y2k-btn font-pixel flex cursor-pointer items-center justify-center gap-1.5 bg-[#FF4D79] py-2.5 text-[12.5px] font-bold text-white"
-              >
-                <PixelHeartIcon size={12} color="#FFFFFF" />
-                포켓팅 참여
-              </button>
-            </div>
-          </Y2KWindow>
-        )}
-
-        {screen === 'matching' && (
-          <Y2KWindow title={`MATCH.USR — ${active.matchPersona.nickname} (${active.matchPersona.age})`}>
-            {/* Block 1: Portrait + Metadata */}
-            <div className="flex items-start gap-3">
-              <div className="y2k-bevel-in flex h-[116px] w-[116px] shrink-0 items-center justify-center bg-[#F4F6FA] p-2">
-                <PokemonPixelSprite species={active.species} mode={imageMode} size={96} />
-              </div>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-pixel text-[15px] font-bold">{active.species.koName}</span>
-                  <span className="font-pixel-mono text-[13px] font-bold text-[#FF4D79]">
-                    {active.matchPersona.mutualRate}%
-                  </span>
-                </div>
-                <p className="font-pixel-sm text-[11px] text-[#4A5568]">{active.physiqueLabel}</p>
-                <p className="font-pixel-sm text-[11px] text-[#4A5568]">
-                  지역: {active.matchPersona.region}
-                </p>
-                <div className="y2k-bevel-in mt-1 bg-[#F4F6FA] px-2 py-1 font-pixel-mono text-[10px] text-[#2447E5]">
-                  연락처: 상호 하트 시 해제
-                </div>
-              </div>
-            </div>
-
-            {/* Block 2: Sunken Memo Box */}
-            <div className="mt-4">
-              <p className="font-pixel-mono text-[10px] text-[#4A5568]">MEMO.TXT</p>
-              <p className="y2k-bevel-in mt-1 bg-[#FFFFFF] px-3 py-3 text-[13px] leading-relaxed text-[#1A1A1A]">
-                “{active.matchPersona.bio}”
-              </p>
-            </div>
-
-            {/* Block 3: Beveled Command Buttons */}
-            <div className="mt-4 grid grid-cols-5 gap-2.5">
-              <button
-                type="button"
-                onClick={onNextSpecimen}
-                className="y2k-btn font-pixel col-span-2 cursor-pointer bg-[#ECEFF4] py-2.5 text-[12.5px] font-bold text-[#1A1A1A]"
-              >
-                × 다음
-              </button>
-              <button
-                type="button"
-                onClick={onToggleLike}
-                className="y2k-btn font-pixel col-span-3 flex cursor-pointer items-center justify-center gap-1.5 py-2.5 text-[12.5px] font-bold text-white"
-                style={{ backgroundColor: liked ? '#2447E5' : '#FF4D79' }}
-              >
-                <PixelHeartIcon size={12} color="#FFFFFF" />
-                {liked ? '하트 전송 완료' : '좋아요 보내기'}
-              </button>
-            </div>
-          </Y2KWindow>
-        )}
+  return <main className="pk-os" data-skin={skin} data-dark={dark}>
+    <nav aria-label="시안 설정">
+      <Choices label="테마" items={skins} value={skin} change={setSkin}/>
+      <div className="pk-row">
+        <Choices label="이미지" items={['64px 도트화 필터','원본 일러스트']} value={mode} change={setMode}/>
+        <Choices label="배경" items={['라이트 LCD 창','다크 그리드 창']} value={dark} change={setDark}/>
       </div>
-
-      {/* Classic Y2K Bottom Taskbar */}
-      <footer className="y2k-bevel-out flex items-center justify-between bg-[#ECEFF4] px-2 py-1.5">
-        <div className="flex items-center gap-2">
-          <span className="y2k-btn font-pixel inline-flex items-center gap-1 bg-[#ECEFF4] px-2 py-0.5 text-[11px] font-bold">
-            <PixelPokeballIcon size={12} topColor="#2447E5" inkColor="#1A1A1A" bodyColor="#FFFFFF" />
-            시작
-          </span>
-          <span className="font-pixel-mono text-[10px] text-[#4A5568]">시안 B · Y2K OS</span>
-        </div>
-        <span className="y2k-bevel-in bg-[#F4F6FA] px-2 py-0.5 font-pixel-mono text-[10px] text-[#1A1A1A]">
-          11:09 AM
-        </span>
-      </footer>
-    </div>
-  );
-}
-
-// =============================================================================
-// THEME C: 나이트 도감 (GBC Dark Arcade × Minimal RPG)
-// Palette: BG #13151C | Card #1C1F2A | Border #3B4154 | Frame #EAE6DC | Text #F2EFE9
-// Accents: Mint #6EE7A8 | Gold #F6C945
-// =============================================================================
-function NightDoubleFrame({
-  children,
-  className = '',
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`border-2 border-[#EAE6DC] bg-[#1C1F2A] p-[3px] ${className}`}>
-      <div className="border-2 border-[#3B4154] p-4">{children}</div>
-    </div>
-  );
-}
-
-function NightHpGauge({
-  label,
-  percent,
-}: {
-  label: string;
-  percent: number;
-}) {
-  const blocks = 12;
-  const filled = Math.max(1, Math.min(blocks, Math.round((percent / 100) * blocks)));
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="font-pixel-mono text-[11px] font-bold text-[#F6C945]">{label}</span>
-      <div className="flex flex-1 gap-[2px] border-2 border-[#EAE6DC] bg-[#13151C] p-[2px]">
-        {Array.from({ length: blocks }).map((_, idx) => (
-          <span
-            key={idx}
-            className="h-[8px] flex-1"
-            style={{
-              backgroundColor: idx < filled ? '#6EE7A8' : '#252A38',
-            }}
-          />
-        ))}
-      </div>
-      <span className="font-pixel-mono w-10 text-right text-[13px] font-bold text-[#6EE7A8]">
-        {percent}%
-      </span>
-    </div>
-  );
-}
-
-function ThemeCNightDex({
-  screen,
-  imageMode,
-  active,
-  liked,
-  onNavigate,
-  onToggleLike,
-  onNextSpecimen,
-}: {
-  screen: MockupScreen;
-  imageMode: ImageMode;
-  active: SampleSpecimen;
-  liked: boolean;
-  onNavigate: (next: MockupScreen) => void;
-  onToggleLike: () => void;
-  onNextSpecimen: () => void;
-}) {
-  const particle = hasBatchim(active.species.koName) ? '이' : '가';
-
-  return (
-    <div
-      id="mockup-canvas-night"
-      className="flex min-h-[680px] flex-col justify-between bg-[#13151C] p-5 text-[#F2EFE9]"
-    >
-      {/* Top Nocturnal HUD */}
-      <header className="flex items-center justify-between border-b-2 border-[#3B4154] pb-3">
-        <div className="flex items-center gap-2">
-          <PixelPokeballIcon size={16} topColor="#6EE7A8" inkColor="#EAE6DC" bodyColor="#13151C" />
-          <span className="font-pixel-mono text-[13px] font-bold tracking-wider text-[#F2EFE9]">
-            NIGHT DEX
-          </span>
-        </div>
-        <span className="font-pixel-mono text-[11px] font-bold text-[#F6C945]">15×64 READY</span>
-      </header>
-
-      {/* Main Content */}
-      <div className="my-5 flex-1">
-        {screen === 'landing' && (
-          <div className="flex flex-col gap-4">
-            {/* Block 1: Featured Nocturnal Showcase */}
-            <NightDoubleFrame>
-              <div className="flex items-center justify-between font-pixel-mono text-[11px] text-[#9AA1B5]">
-                <span>{formatDexNo(active.species.id)}</span>
-                <span className="text-[#6EE7A8]">ON-DEVICE</span>
-              </div>
-
-              <div className="mt-3 flex flex-col items-center border-2 border-[#3B4154] bg-[#13151C] py-6">
-                <PokemonPixelSprite species={active.species} mode={imageMode} size={148} />
-              </div>
-
-              <h2 className="font-pixel mt-4 text-[20px] font-bold leading-[1.4] text-[#F2EFE9]">
-                얼굴 대신 도감으로.
-              </h2>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#9AA1B5]">
-                사진은 브라우저 메모리에서만 읽고 즉시 삭제됩니다.
-              </p>
-            </NightDoubleFrame>
-
-            {/* Block 2: Classic RPG 2-Line Command Box */}
-            <NightDoubleFrame>
-              <div className="flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('result')}
-                  className="font-pixel flex w-full cursor-pointer items-center justify-between border-2 border-[#6EE7A8] bg-[#13151C] px-4 py-3 text-[13.5px] font-bold text-[#6EE7A8] shadow-[3px_3px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  <span>▶ 닮은 포켓몬 분석하기</span>
-                  <span className="font-pixel-mono text-[11px]">START</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('matching')}
-                  className="font-pixel flex w-full cursor-pointer items-center justify-between border-2 border-[#3B4154] bg-[#13151C] px-4 py-3 text-[13px] font-bold text-[#F2EFE9] shadow-[3px_3px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  <span>▶ 내 매칭 기록 열기</span>
-                  <span className="font-pixel-mono text-[11px] text-[#F6C945]">DEX</span>
-                </button>
-              </div>
-            </NightDoubleFrame>
-          </div>
-        )}
-
-        {screen === 'result' && (
-          <div className="flex flex-col gap-4">
-            {/* Block 1: Dex Header + HP Bar Sync Gauge */}
-            <NightDoubleFrame>
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-pixel text-[17px] font-bold text-[#F2EFE9]">
-                  {formatDexNo(active.species.id)} {active.species.koName}
-                </h2>
-                <span className="font-pixel-sm text-[11px] text-[#9AA1B5]">
-                  {active.physiqueLabel}
-                </span>
-              </div>
-
-              <div className="mt-3">
-                <NightHpGauge label="SYNC" percent={active.syncRate} />
-              </div>
-
-              {/* Block 2: Specimen Stage */}
-              <div className="mt-4 flex items-center justify-center border-2 border-[#3B4154] bg-[#13151C] py-5">
-                <PokemonPixelSprite species={active.species} mode={imageMode} size={148} />
-              </div>
-
-              {/* Block 3: 3-Row Gold Stat Gauge */}
-              <div className="mt-4 space-y-2">
-                {active.stats.map((st) => (
-                  <PixelStatBar
-                    key={st.label}
-                    label={st.label}
-                    value={st.value}
-                    fillColor="#F6C945"
-                    emptyColor="#13151C"
-                    borderColor="#3B4154"
-                    textColor="#F2EFE9"
-                    labelColor="#9AA1B5"
-                  />
-                ))}
-              </div>
-            </NightDoubleFrame>
-
-            {/* Block 4: RPG Dialogue Box + 2 Command Buttons */}
-            <NightDoubleFrame>
-              <p className="text-[13px] leading-relaxed text-[#F2EFE9]">{active.drySummary}</p>
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  className="font-pixel flex cursor-pointer items-center justify-center gap-1.5 border-2 border-[#3B4154] bg-[#13151C] py-2.5 text-[12.5px] font-bold text-[#F2EFE9] shadow-[2px_2px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  ■ 카드 저장
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('matching')}
-                  className="font-pixel flex cursor-pointer items-center justify-center gap-1.5 border-2 border-[#6EE7A8] bg-[#6EE7A8] py-2.5 text-[12.5px] font-bold text-[#13151C] shadow-[2px_2px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  ▶ 포켓팅 참여
-                </button>
-              </div>
-            </NightDoubleFrame>
-          </div>
-        )}
-
-        {screen === 'matching' && (
-          <div className="flex flex-col gap-4">
-            {/* Block 1: RPG Encounter Card */}
-            <NightDoubleFrame>
-              <div className="flex items-center justify-between font-pixel-sm text-[11px] text-[#9AA1B5]">
-                <span>
-                  {active.matchPersona.nickname} · {active.matchPersona.age}세 ·{' '}
-                  {active.matchPersona.region}
-                </span>
-                <span className="font-pixel-mono text-[#F6C945]">{active.physiqueLabel}</span>
-              </div>
-
-              <div className="mt-3 flex flex-col items-center border-2 border-[#3B4154] bg-[#13151C] py-5">
-                <PokemonPixelSprite species={active.species} mode={imageMode} size={144} />
-              </div>
-
-              <div className="mt-3.5">
-                <NightHpGauge label="케미" percent={active.matchPersona.mutualRate} />
-              </div>
-            </NightDoubleFrame>
-
-            {/* Block 2: Restrained RPG Encounter Dialogue + 2-Button Command Box */}
-            <NightDoubleFrame>
-              <p className="font-pixel text-[13.5px] font-bold text-[#F6C945]">
-                야생의 {active.species.koName}
-                {particle} 나타났다.
-              </p>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#F2EFE9]">
-                “{active.matchPersona.bio}”
-              </p>
-
-              <div className="mt-4 grid grid-cols-2 gap-2.5 border-t-2 border-[#3B4154] pt-3.5">
-                <button
-                  type="button"
-                  onClick={onToggleLike}
-                  className="font-pixel flex cursor-pointer items-center justify-center gap-1.5 border-2 py-2.5 text-[13px] font-bold shadow-[2px_2px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                  style={{
-                    borderColor: liked ? '#F6C945' : '#6EE7A8',
-                    backgroundColor: liked ? '#F6C945' : '#6EE7A8',
-                    color: '#13151C',
-                  }}
-                >
-                  ♥ {liked ? '좋아요 완료' : '좋아요'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onNextSpecimen}
-                  className="font-pixel flex cursor-pointer items-center justify-center gap-1.5 border-2 border-[#EAE6DC] bg-[#13151C] py-2.5 text-[13px] font-bold text-[#F2EFE9] shadow-[2px_2px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                >
-                  ▶ 넘기기
-                </button>
-              </div>
-            </NightDoubleFrame>
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <footer className="flex items-center justify-between border-t-2 border-[#3B4154] pt-3 font-pixel-mono text-[10px] text-[#9AA1B5]">
-        <span>시안 C · 나이트 도감</span>
-        <span className="text-[#6EE7A8]">HP STYLE</span>
-      </footer>
-    </div>
-  );
-}
-
-// =============================================================================
-// Main Independent Mockup Comparison Lab (?mockups=1)
-// =============================================================================
-export function DesignMockupLab() {
-  const [theme, setTheme] = useState<MockupTheme>('paper');
-  const [screen, setScreen] = useState<MockupScreen>('result');
-  const [imageMode, setImageMode] = useState<ImageMode>('pixel');
-  const [specimenIdx, setSpecimenIdx] = useState<number>(0);
-  const [likedSlugs, setLikedSlugs] = useState<Record<string, boolean>>({});
-
-  const allSamples: SampleSpecimen[] = useMemo(() => {
-    const speciesList = Object.values(ROSTER.species);
-    return SAMPLE_CONFIGS.map((cfg) => {
-      const found = speciesList.find((sp) => sp.slug === cfg.slug) ?? speciesList[0];
-      return {
-        slug: cfg.slug,
-        species: found,
-        physiqueLabel: cfg.physiqueLabel,
-        syncRate: cfg.syncRate,
-        stats: [...cfg.stats],
-        drySummary: cfg.drySummary,
-        matchPersona: { ...cfg.matchPersona },
-      };
-    });
-  }, []);
-
-  const activeSpecimen = allSamples[specimenIdx] ?? allSamples[0];
-  const isLiked = Boolean(likedSlugs[activeSpecimen.slug]);
-
-  const handleToggleLike = () => {
-    setLikedSlugs((prev) => ({
-      ...prev,
-      [activeSpecimen.slug]: !prev[activeSpecimen.slug],
-    }));
-  };
-
-  const handleNextSpecimen = () => {
-    setSpecimenIdx((prev) => (prev + 1) % allSamples.length);
-  };
-
-  const handleExitLab = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('mockups');
-    window.location.href = `${url.origin}${url.pathname}`;
-  };
-
-  return (
-    <div id="design-mockup-lab" className="min-h-dvh bg-[#E6E4DC] px-3 py-5 text-[#1A1A1A]">
-      <div className="mx-auto flex max-w-[780px] flex-col gap-4">
-        {/* Top Utilitarian Pixel Control Bar */}
-        <section className="border-2 border-[#1A1A1A] bg-[#FAF9F4] p-4 shadow-[3px_3px_0_#1A1A1A]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1A1A1A] pb-3">
-            <div className="flex items-center gap-2">
-              <PixelPokeballIcon size={16} topColor="#D9383A" inkColor="#1A1A1A" bodyColor="#FAF9F4" />
-              <h1 className="font-pixel text-[14px] font-bold">
-                POKETING 도트 리뉴얼 시안 비교 (?mockups=1)
-              </h1>
+      <Choices label="화면" items={pages.map((p,i)=>i+1+'. '+p)} value={page}
+        change={i=>{go(i); setNote('');}}/>
+    </nav>
+    <div className="pk-frame">
+      {page===0 && <div className="pk-icons">
+        <button onClick={()=>go(2)}>
+          <svg width="32" height="32" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+            <path fill="currentColor" d="M1 2h6v2h8v10H1z"/>
+            <path fill="var(--pk-title)" d="M2 6h12v7H2z"/>
+          </svg>내 도감
+        </button>
+      </div>}
+      <article className="pk-window" ref={card}>
+        <header>{title}<span aria-hidden="true">_　□</span>
+          <button aria-label={page?'첫 화면':'분석 입력 열기'} onClick={()=>go(page?0:1)}>{page?'×':'□'}</button>
+        </header>
+        <section>
+          {page===0 && <>
+            <div className="pk-logo"><em>♥</em> POKETING</div>
+            <p>사진 대신 닮은 포켓몬으로 만나는 소개팅.</p>
+            <div className="pk-row">
+              <button className="pk-action" onClick={()=>go(1)}>▶ 시작하기</button>
+              <button onClick={()=>go(3)}>로그인</button>
             </div>
-            <button
-              type="button"
-              onClick={handleExitLab}
-              className="font-pixel-sm cursor-pointer border-2 border-[#1A1A1A] bg-[#F2F1E8] px-2.5 py-1 text-[11px] font-bold active:translate-x-[1px] active:translate-y-[1px]"
-            >
-              × 기존 앱으로
-            </button>
-          </div>
-
-          {/* Control Row 1: 3 Themes */}
-          <div className="mt-3">
-            <p className="font-pixel-mono text-[10px] text-[#6B6A63]">01 / DESIGN THEME</p>
-            <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {(
-                [
-                  { id: 'paper', label: '시안 A: 포켓 페이퍼' },
-                  { id: 'y2k', label: '시안 B: Y2K 픽셀 OS' },
-                  { id: 'night', label: '시안 C: 나이트 도감' },
-                ] as const
-              ).map((t) => {
-                const selected = theme === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    id={`btn-theme-${t.id}`}
-                    type="button"
-                    onClick={() => setTheme(t.id)}
-                    className={`font-pixel cursor-pointer border-2 border-[#1A1A1A] px-3 py-2.5 text-[12px] font-bold transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                      selected
-                        ? 'bg-[#1A1A1A] text-[#FAF9F4] shadow-none'
-                        : 'bg-[#FAF9F4] text-[#1A1A1A] shadow-[2px_2px_0_#1A1A1A]'
-                    }`}
-                  >
-                    {selected ? '▶ ' : ''}
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Control Row 2: 3 Screens + Image Mode Toggle */}
-          <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <small>■ 사진은 저장하지 않아요.</small>
+          </>}
+          {page===1 && <>
+            <label className="pk-drop" onDragOver={e=>e.preventDefault()}
+              onDrop={e=>{e.preventDefault();upload(e.dataTransfer.files[0]);}}>
+              <input type="file" accept="image/*" aria-label="사진 선택" onChange={e=>upload(e.target.files?.[0])}/>
+              {photo?<img src={photo} alt="선택한 사진" onError={()=>{setPhoto('');setNote('사진을 읽을 수 없어요.');}}/>:'+ 사진을 끌어오거나 눌러서 선택'}
+            </label>
             <div>
-              <p className="font-pixel-mono text-[10px] text-[#6B6A63]">02 / SCREEN</p>
-              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    { id: 'landing', label: '1.랜딩' },
-                    { id: 'result', label: '2.결과카드' },
-                    { id: 'matching', label: '3.매칭카드' },
-                  ] as const
-                ).map((s) => {
-                  const selected = screen === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      id={`btn-screen-${s.id}`}
-                      type="button"
-                      onClick={() => setScreen(s.id)}
-                      className={`font-pixel cursor-pointer border-2 border-[#1A1A1A] py-2 text-[11.5px] font-bold ${
-                        selected
-                          ? 'bg-[#D9383A] text-[#FAF9F4]'
-                          : 'bg-[#F2F1E8] text-[#1A1A1A]'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  );
-                })}
+              <div className="pk-row">
+                <Choices label="성별" items={['남성','여성']} value={sex} change={setSex}/>
+                <label>키 <input type="number" min={100} max={250} value={height}
+                  onChange={e=>setHeight(e.target.value)}/> cm</label>
+              </div>
+              <div className="pk-row pk-shapes" role="group" aria-label="실루엣">
+                {shapes.map((name,i)=><button key={name} aria-pressed={i===shape} onClick={()=>setShape(i)}>
+                  <svg width="24" height="24" viewBox="0 0 16 16" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
+                    <path d="M6 0h4v4H6zM5 10h2v6H5zm4 0h2v6H9z"/>
+                    <rect x={6-i} y="5" width={4+i*2} height={i===3?4:6}/>
+                    <rect x={5-i} y="5" width={6+i*2} height={i===3?4:2}/>
+                    <rect x="5" y="8" width="6" height="3"/>
+                  </svg>{name}
+                </button>)}
               </div>
             </div>
-
+            <div>{levels.map((v,i)=><label className="pk-stat" key={i}>
+              {i?'텐션':'온도감'}
+              <span><Meter value={v}/><input type="range" value={v}
+                onChange={e=>setLevels(levels.map((n,j)=>j===i?+e.target.value:n))}/></span>{v}
+            </label>)}</div>
             <div>
-              <p className="font-pixel-mono text-[10px] text-[#6B6A63]">
-                03 / 포켓몬 이미지 모드 (1~9세대 통일 비교)
-              </p>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                <button
-                  id="btn-mode-pixel"
-                  type="button"
-                  onClick={() => setImageMode('pixel')}
-                  className={`font-pixel cursor-pointer border-2 border-[#1A1A1A] py-2 text-[11.5px] font-bold ${
-                    imageMode === 'pixel'
-                      ? 'bg-[#1A1A1A] text-[#FAF9F4]'
-                      : 'bg-[#F2F1E8] text-[#1A1A1A]'
-                  }`}
-                >
-                  ■ 도트화 필터 (64px)
-                </button>
-                <button
-                  id="btn-mode-framed"
-                  type="button"
-                  onClick={() => setImageMode('framed')}
-                  className={`font-pixel cursor-pointer border-2 border-[#1A1A1A] py-2 text-[11.5px] font-bold ${
-                    imageMode === 'framed'
-                      ? 'bg-[#1A1A1A] text-[#FAF9F4]'
-                      : 'bg-[#F2F1E8] text-[#1A1A1A]'
-                  }`}
-                >
-                  □ 원본 액자
-                </button>
-              </div>
+              <button className="pk-action" disabled={+height<100||+height>250}
+                onClick={()=>{pick(0);go(2);setNote('');}}>▶ 샘플 결과 보기</button>
+              <small aria-live="polite">{+height>=100&&+height<=250?
+                'BUCKET: '+bucket+' · '+ROSTER.buckets[bucket].length+'종 대기':'키를 확인해 주세요.'}</small>
             </div>
-          </div>
-
-          {/* Control Row 3: Real Roster Specimen Switcher */}
-          <div className="mt-3.5 border-t border-[#1A1A1A]/20 pt-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-pixel-mono mr-1 text-[10px] text-[#6B6A63]">샘플 도감:</span>
-              {allSamples.map((item, idx) => {
-                const selected = idx === specimenIdx;
-                return (
-                  <button
-                    key={item.slug}
-                    id={`btn-sample-${item.slug}`}
-                    type="button"
-                    onClick={() => setSpecimenIdx(idx)}
-                    className={`font-pixel-sm cursor-pointer border border-[#1A1A1A] px-2.5 py-1 text-[11px] font-bold ${
-                      selected
-                        ? 'bg-[#1A1A1A] text-[#FAF9F4]'
-                        : 'bg-[#FAF9F4] text-[#1A1A1A]'
-                    }`}
-                  >
-                    {formatDexNo(item.species.id)} {item.species.koName}
-                  </button>
-                );
-              })}
+          </>}
+          {page>=2 && <>
+            {viewport}
+            <div className="pk-name">
+              <div><small>{result?'No.'+dex:'USER_'+id+' / '+user.region}</small>
+                <h2>{result?species.koName:user.nickname+' · '+user.age}</h2></div>
+              <div><small>{result?'일치율':'상호 일치율'}</small>
+                <strong>{result?sample.syncRate:user.mutualRate}%</strong></div>
             </div>
-          </div>
+            <div>
+              {result?sample.stats.map(stat=><div key={stat.label} className="pk-stat">
+                {stat.label}<Meter value={stat.value}/>{stat.value}
+              </div>):<><Meter value={user.mutualRate}/><small>{species.koName} · {sample.physiqueLabel}</small></>}
+              <p>{result?sample.drySummary:user.bio}</p>
+            </div>
+            <div className="pk-row">
+              {result?<><button onClick={save}>이미지 저장</button>
+                <button className="pk-action" onClick={()=>{pick(0);go(3);setNote('');}}>포켓팅 참여</button></>:
+                <><button className="pk-action" onClick={()=>go(4)}>♥ 하트</button>
+                <button onClick={()=>pick((index+1)%samples.length)}>▶ 패스</button></>}
+            </div>
+          </>}
+          {note && <small role="status">{note}</small>}
         </section>
-
-        {/* 390px Real Mobile Viewport Frame */}
-        <div className="flex flex-col items-center">
-          <div className="mb-2 flex w-full max-w-[390px] items-center justify-between font-pixel-mono text-[10.5px] text-[#55544E]">
-            <span>MOBILE PREVIEW · 390PX</span>
-            <span>
-              {imageMode === 'pixel' ? 'CANVAS 64×64 PIXELATED' : 'OFFICIAL ARTWORK FRAMED'}
-            </span>
-          </div>
-
-          <div
-            id="mockup-mobile-frame"
-            className="w-full max-w-[390px] border-2 border-[#1A1A1A] bg-[#1A1A1A] shadow-[6px_6px_0_#1A1A1A]"
-          >
-            {theme === 'paper' && (
-              <ThemeAPaper
-                screen={screen}
-                imageMode={imageMode}
-                active={activeSpecimen}
-                allSamples={allSamples}
-                liked={isLiked}
-                onSelectSpecimen={setSpecimenIdx}
-                onNavigate={setScreen}
-                onToggleLike={handleToggleLike}
-                onNextSpecimen={handleNextSpecimen}
-              />
-            )}
-
-            {theme === 'y2k' && (
-              <ThemeBY2KOS
-                screen={screen}
-                imageMode={imageMode}
-                active={activeSpecimen}
-                allSamples={allSamples}
-                liked={isLiked}
-                onSelectSpecimen={setSpecimenIdx}
-                onNavigate={setScreen}
-                onToggleLike={handleToggleLike}
-                onNextSpecimen={handleNextSpecimen}
-              />
-            )}
-
-            {theme === 'night' && (
-              <ThemeCNightDex
-                screen={screen}
-                imageMode={imageMode}
-                active={activeSpecimen}
-                liked={isLiked}
-                onNavigate={setScreen}
-                onToggleLike={handleToggleLike}
-                onNextSpecimen={handleNextSpecimen}
-              />
-            )}
-          </div>
-        </div>
-      </div>
+      </article>
+      {page===4 && <Contact close={()=>go(3)}/>}
+      <footer>POKETING OS　/　DEMO <span>0{page+1}　■</span></footer>
     </div>
-  );
+  </main>;
 }
