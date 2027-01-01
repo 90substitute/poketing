@@ -100,10 +100,8 @@ export interface FacePhotoQuality {
   photoIndex: number;
   fileName: string;
   faceCount: number;
-  rollDeg: number;
-  yawDeg: number;
-  hasAngleWarning: boolean;
-  warningReason?: string;
+  faceWidthPx: number;
+  faceHeightPx: number;
 }
 
 export interface ScoredPokemon {

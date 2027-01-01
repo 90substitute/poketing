@@ -16,7 +16,6 @@ import { combineFeatures10 } from '../engine/features';
 import {
   extractFaceFeaturesFromFiles,
   FaceQualityError,
-  type MultiPhotoExtractionResult,
 } from '../engine/landmarks';
 import { matchPokemonInBucket } from '../engine/matcher';
 import { resolvePhysiqueGate } from '../engine/physiqueGate';
@@ -53,8 +52,6 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [pendingAngleWarning, setPendingAngleWarning] =
-    useState<MultiPhotoExtractionResult | null>(null);
 
   // Sync ref and guarantee URL.revokeObjectURL on unmount
   useEffect(() => {
@@ -84,7 +81,6 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   const handleAddFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     setErrorMessage(null);
-    setPendingAngleWarning(null);
 
     const remainingSlots = Math.max(0, 3 - photos.length);
     const incoming = Array.from(fileList)
@@ -104,7 +100,6 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   };
 
   const handleRemovePhoto = (id: string) => {
-    setPendingAngleWarning(null);
     setErrorMessage(null);
     setPhotos((prev) => {
       const target = prev.find((p) => p.id === id);
@@ -122,29 +117,13 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
     });
   };
 
-  const finalizeWithExtraction = (extraction: MultiPhotoExtractionResult) => {
-    const raw10 = combineFeatures10(extraction.averagedFeatures8, vibeTemp, vibeEnergy);
-    const result = matchPokemonInBucket({
-      physique,
-      rawFeatures: raw10,
-      photoCount: extraction.qualityReports.length,
-      qualityReports: extraction.qualityReports,
-      isDemoVector: false,
-    });
-    // Privacy absolute rule: immediately revoke preview Object URLs upon completion
-    clearAllPhotosAndRevoke();
-    setPendingAngleWarning(null);
-    onComplete(result);
-  };
-
   const handleRunAnalysis = async () => {
     if (photos.length === 0) {
-      setErrorMessage('정면 얼굴 사진을 1장 이상 업로드해주세요. (최대 3장까지 평균 분석 가능)');
+      setErrorMessage('얼굴 사진을 1장 이상 업로드해주세요. (최대 3장까지 평균 분석 가능)');
       return;
     }
 
     setErrorMessage(null);
-    setPendingAngleWarning(null);
     setIsAnalyzing(true);
 
     try {
@@ -153,14 +132,17 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
         (msg) => setStatusMessage(msg)
       );
 
-      if (extraction.hasAnyAngleWarning) {
-        setPendingAngleWarning(extraction);
-        setIsAnalyzing(false);
-        setStatusMessage('');
-        return;
-      }
-
-      finalizeWithExtraction(extraction);
+      const raw10 = combineFeatures10(extraction.averagedFeatures8, vibeTemp, vibeEnergy);
+      const result = matchPokemonInBucket({
+        physique,
+        rawFeatures: raw10,
+        photoCount: extraction.qualityReports.length,
+        qualityReports: extraction.qualityReports,
+        isDemoVector: false,
+      });
+      // Privacy absolute rule: immediately revoke preview Object URLs upon completion
+      clearAllPhotosAndRevoke();
+      onComplete(result);
     } catch (err) {
       if (err instanceof FaceQualityError) {
         setErrorMessage(err.message);
@@ -168,7 +150,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
         setErrorMessage(
           err instanceof Error
             ? err.message
-            : '얼굴 분석 중 오류가 발생했습니다. 정면 사진으로 다시 시도해주세요.'
+            : '얼굴 분석 중 오류가 발생했습니다. 얼굴이 잘 보이는 사진으로 다시 시도해주세요.'
         );
       }
     } finally {
@@ -179,7 +161,6 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
 
   const handleDemoQuickTest = () => {
     setErrorMessage(null);
-    setPendingAngleWarning(null);
     clearAllPhotosAndRevoke();
 
     const seed =
@@ -313,52 +294,6 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {/* Side-Profile (Yaw >= 22 deg) Warning Banner (Roll tilt is auto-straightened) */}
-        {pendingAngleWarning && (
-          <div
-            id="angle-warning-banner"
-            className="mt-3 rounded-2xl border border-[#F0D3A0] bg-[#FEF6E8] p-3.5"
-          >
-            <div className="flex items-start gap-2 text-[#8C5205]">
-              <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#C97A12]" />
-              <div className="text-[12.5px] leading-relaxed">
-                <p className="font-bold">옆모습 각도가 크게 감지되었어요</p>
-                <ul className="mt-1 space-y-0.5 text-[12px]">
-                  {pendingAngleWarning.qualityReports
-                    .filter((r) => r.hasAngleWarning)
-                    .map((r) => (
-                      <li key={r.photoIndex}>
-                        · 사진 #{r.photoIndex + 1}: {r.warningReason}
-                      </li>
-                    ))}
-                </ul>
-                <p className="mt-1 text-[11.5px] opacity-90">
-                  고개 기울기는 자동 보정되지만, 옆으로 많이 돌린 사진은 눈·얼굴 폭 비율이 달라질 수 있어 정면 사진을 권장해요.
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setPendingAngleWarning(null);
-                  clearAllPhotosAndRevoke();
-                }}
-                className="flex-1 cursor-pointer rounded-xl border border-[#DFC08A] bg-white py-2 text-[12.5px] font-bold text-[#6E4104] hover:bg-[#FFFDF9]"
-              >
-                사진 다시 고르기
-              </button>
-              <button
-                type="button"
-                onClick={() => finalizeWithExtraction(pendingAngleWarning)}
-                className="flex-1 cursor-pointer rounded-xl bg-[#C97A12] py-2 text-[12.5px] font-bold text-white hover:bg-[#B26B0E]"
-              >
-                그대로 진행하기
-              </button>
-            </div>
           </div>
         )}
       </section>

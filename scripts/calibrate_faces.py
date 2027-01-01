@@ -367,10 +367,6 @@ def main() -> int:
                 rejected["face_too_small"] += 1
                 continue
 
-            if abs(yaw_deg) > args.max_yaw:
-                rejected["yaw_exceeded"] += 1
-                continue
-
             valid_samples.append(features8)
 
     print(

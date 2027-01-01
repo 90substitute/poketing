@@ -6,9 +6,6 @@ const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision
 const FACE_LANDMARKER_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
-// Roll (in-plane head tilt) is mathematically auto-corrected in extractFacialGeometry -> no warning needed.
-// Only strong 3D side-profile rotation (Yaw >= 22 deg) causes perspective foreshortening warning.
-const YAW_WARNING_DEG = 22;
 const MAX_CANVAS_DIM = 1024;
 
 // Minimum detected face size thresholds to ensure accurate eye/brow/lip landmarks
@@ -70,7 +67,7 @@ async function createFaceLandmarker(): Promise<FaceLandmarker> {
         runningMode: 'IMAGE',
         numFaces: 3,
         outputFaceBlendshapes: false,
-        outputFacialTransformationMatrixes: true,
+        outputFacialTransformationMatrixes: false,
       });
     } catch {
       return await FaceLandmarker.createFromOptions(vision, {
@@ -81,7 +78,7 @@ async function createFaceLandmarker(): Promise<FaceLandmarker> {
         runningMode: 'IMAGE',
         numFaces: 3,
         outputFaceBlendshapes: false,
-        outputFacialTransformationMatrixes: true,
+        outputFacialTransformationMatrixes: false,
       });
     }
   } catch (err) {
@@ -134,11 +131,11 @@ function renderToNormalizedCanvas(img: HTMLImageElement): HTMLCanvasElement {
 export interface MultiPhotoExtractionResult {
   averagedFeatures8: FeatureVector8;
   qualityReports: FacePhotoQuality[];
-  hasAnyAngleWarning: boolean;
 }
 
 /**
  * Processes 1~3 uploaded photo files strictly inside browser memory.
+ * Auto-straightens head tilt silently; only rejects missing, multiple, or too-small faces.
  * Object URLs and offscreen canvas buffers are immediately released upon completion.
  */
 export async function extractFaceFeaturesFromFiles(
@@ -185,7 +182,7 @@ export async function extractFaceFeaturesFromFiles(
       if (faceCount === 0) {
         throw new FaceQualityError(
           'NO_FACE',
-          `${i + 1}번째 사진에서 얼굴을 찾지 못했습니다. 밝은 조명에서 정면 얼굴이 잘 보이는 사진으로 다시 올려주세요.`,
+          `${i + 1}번째 사진에서 얼굴을 찾지 못했습니다. 얼굴이 잘 보이는 사진으로 다시 올려주세요.`,
           i,
           file.name
         );
@@ -201,35 +198,23 @@ export async function extractFaceFeaturesFromFiles(
       }
 
       const landmarks = result.faceLandmarks[0];
-      const matrixData = result.facialTransformationMatrixes?.[0]?.data;
-      const extracted = extractFacialGeometry(
-        landmarks,
-        canvas.width,
-        canvas.height,
-        matrixData ? Array.from(matrixData) : undefined
-      );
+      const extracted = extractFacialGeometry(landmarks, canvas.width, canvas.height);
 
       if (isFaceTooSmall(extracted)) {
         throw new FaceQualityError(
           'FACE_TOO_SMALL',
-          `${i + 1}번째 사진에서 얼굴이 너무 작게 나왔어요(${extracted.faceWidthPx}×${extracted.faceHeightPx}px). 전신·원거리 사진 대신 얼굴이 크게 잘 보이는 상반신/셀카 사진으로 바꿔주세요.`,
+          `${i + 1}번째 사진에서 얼굴이 너무 작게 나왔어요(${extracted.faceWidthPx}×${extracted.faceHeightPx}px). 전신·원거리 사진 대신 얼굴이 크게 나온 사진으로 바꿔주세요.`,
           i,
           file.name
         );
       }
 
-      // Roll is automatically counter-rotated; only strong side-profile (Yaw >= 22°) triggers warning
-      const absYaw = Math.abs(extracted.yawDeg);
-      const hasAngleWarning = absYaw >= YAW_WARNING_DEG;
-
       qualityReports.push({
         photoIndex: i,
         fileName: file.name,
         faceCount,
-        rollDeg: extracted.rollDeg,
-        yawDeg: extracted.yawDeg,
-        hasAngleWarning,
-        warningReason: hasAngleWarning ? `옆모습 회전(Yaw) 약 ${Math.round(absYaw)}°` : undefined,
+        faceWidthPx: extracted.faceWidthPx,
+        faceHeightPx: extracted.faceHeightPx,
       });
 
       vectors.push(extracted.features8);
@@ -246,7 +231,6 @@ export async function extractFaceFeaturesFromFiles(
   return {
     averagedFeatures8: averageFeatures8(vectors),
     qualityReports,
-    hasAnyAngleWarning: qualityReports.some((r) => r.hasAngleWarning),
   };
 }
 
@@ -255,13 +239,11 @@ export interface BatchCalibrationPhotoOutcome {
   accepted: boolean;
   reason?: string;
   features8?: FeatureVector8;
-  rollDeg?: number;
-  yawDeg?: number;
 }
 
 /**
  * Extracts a single photo strictly in browser memory for the ?debug=1 batch calibrator.
- * Auto-corrects Roll; rejects photos with != 1 face, too-small face, or |yaw| > 22°.
+ * Rejects photos with != 1 face or too-small face; no angle rejection.
  */
 export async function extractSinglePhotoForCalibration(
   file: File
@@ -284,13 +266,7 @@ export async function extractSinglePhotoForCalibration(
     }
 
     const landmarks = result.faceLandmarks[0];
-    const matrixData = result.facialTransformationMatrixes?.[0]?.data;
-    const extracted = extractFacialGeometry(
-      landmarks,
-      canvas.width,
-      canvas.height,
-      matrixData ? Array.from(matrixData) : undefined
-    );
+    const extracted = extractFacialGeometry(landmarks, canvas.width, canvas.height);
 
     if (isFaceTooSmall(extracted)) {
       return {
@@ -300,22 +276,10 @@ export async function extractSinglePhotoForCalibration(
       };
     }
 
-    if (Math.abs(extracted.yawDeg) > YAW_WARNING_DEG) {
-      return {
-        fileName: file.name,
-        accepted: false,
-        reason: `측면 회전 초과 (Yaw ${extracted.yawDeg}°)`,
-        rollDeg: extracted.rollDeg,
-        yawDeg: extracted.yawDeg,
-      };
-    }
-
     return {
       fileName: file.name,
       accepted: true,
       features8: extracted.features8,
-      rollDeg: extracted.rollDeg,
-      yawDeg: extracted.yawDeg,
     };
   } catch (err) {
     return {

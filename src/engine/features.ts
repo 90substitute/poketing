@@ -25,8 +25,6 @@ function safeDiv(num: number, den: number, fallback = 0): number {
 
 export interface ExtractedGeometry {
   features8: FeatureVector8;
-  rollDeg: number;
-  yawDeg: number;
   faceWidthPx: number;
   faceHeightPx: number;
   faceWidthRatio: number;
@@ -34,19 +32,18 @@ export interface ExtractedGeometry {
 }
 
 /**
- * Extracts 8 pixel-aspect-restored, roll-aligned facial geometry features
+ * Extracts 8 pixel-aspect-restored, auto-straightened facial geometry features
  * from MediaPipe 478 FaceLandmarker landmarks.
  *
  * IMPORTANT: Kept 100% mathematically identical to scripts/calibrate_faces.py.
  *  - Pixel aspect ratio restoration: (lm.x * imageWidth, lm.y * imageHeight)
- *  - Roll counter-rotation around outer eye corners (33, 263)
+ *  - Automatic horizontal alignment around outer eye corners (33, 263)
  *  - Angles in degrees with browser y-down sign convention (y_inner - y_outer > 0 = upturned)
  */
 export function extractFacialGeometry(
   landmarks: NormalizedLandmark2D[],
   imageWidth: number,
-  imageHeight: number,
-  transformationMatrixData?: number[]
+  imageHeight: number
 ): ExtractedGeometry {
   if (!landmarks || landmarks.length < 468) {
     throw new Error('얼굴 랜드마크가 충분히 감지되지 않았습니다.');
@@ -61,7 +58,7 @@ export function extractFacialGeometry(
     y: lm.y * h,
   }));
 
-  // Step 2: Compute Roll angle from outer eye corners (33, 263) and counter-rotate
+  // Step 2: Silently counter-rotate head tilt using outer eye corners (33, 263)
   const p33 = pts[33];
   const p263 = pts[263];
   const eyeCenter = mid2D(p33, p263);
@@ -69,7 +66,6 @@ export function extractFacialGeometry(
   const leftOuter = p33.x <= p263.x ? p33 : p263;
   const rightOuter = p33.x <= p263.x ? p263 : p33;
   const rollRad = Math.atan2(rightOuter.y - leftOuter.y, rightOuter.x - leftOuter.x);
-  const rollDeg = (rollRad * 180) / Math.PI;
 
   const cosR = Math.cos(-rollRad);
   const sinR = Math.sin(-rollRad);
@@ -81,24 +77,6 @@ export function extractFacialGeometry(
       y: eyeCenter.y + dx * sinR + dy * cosR,
     };
   });
-
-  // Estimate Yaw (degrees) from nose-to-cheek asymmetry & optional 4x4 pose matrix
-  const noseTip = aligned[1];
-  const cheekL = aligned[234];
-  const cheekR = aligned[454];
-  const dLeft = Math.abs(noseTip.x - cheekL.x);
-  const dRight = Math.abs(cheekR.x - noseTip.x);
-  const asym = safeDiv(Math.abs(dLeft - dRight), dLeft + dRight, 0);
-  let yawDeg = (Math.asin(Math.min(1, asym)) * 180) / Math.PI;
-
-  if (transformationMatrixData && transformationMatrixData.length === 16) {
-    const r02 = transformationMatrixData[8];
-    const r22 = transformationMatrixData[10];
-    const matrixYawDeg = Math.abs((Math.atan2(r02, r22) * 180) / Math.PI);
-    if (Number.isFinite(matrixYawDeg) && matrixYawDeg < 85) {
-      yawDeg = Math.max(yawDeg, matrixYawDeg);
-    }
-  }
 
   // 1. faceAspect: 얼굴 높이(10-152) / 광대 폭(234-454)
   const faceHeight = dist2D(aligned[10], aligned[152]);
@@ -184,8 +162,6 @@ export function extractFacialGeometry(
       midfaceRatio,
       eyeSpacing,
     ],
-    rollDeg: Math.round(rollDeg * 10) / 10,
-    yawDeg: Math.round(yawDeg * 10) / 10,
     faceWidthPx: Math.round(cheekWidth),
     faceHeightPx: Math.round(faceHeight),
     faceWidthRatio: Math.round((cheekWidth / w) * 1000) / 1000,
