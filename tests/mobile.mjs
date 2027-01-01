@@ -72,6 +72,7 @@ async function testHeight(action){
 async function artwork(selector){
  const imgs=page.locator(selector);
  await imgs.first().waitFor();
+ assert.equal(await page.locator('.pk-lcd').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(220, 226, 216)');
  for(const img of await imgs.all()){
    const data=await img.evaluate(async el=>{
      await el.decode();
@@ -98,7 +99,7 @@ await page.addInitScript(()=>{
     return print.call(this,t,...args);
   };
 });
-const url='http://localhost:4173/';
+const url=process.env.PREVIEW_URL || 'http://localhost:4173/';
 async function follow(selector){
  const a=page.locator(selector);
  assert.equal(await a.getAttribute('href'),'https://www.instagram.com/daeta._.m/');
@@ -164,6 +165,7 @@ try{
  assert(tag.length>0);
  assert((await page.locator('.dex-entry').boundingBox()).height<=60);
  await check('result');
+ assert(await page.locator('.promo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
  for(const [mode,name,height] of [['story','스토리 저장 (9:16)',1920],['feed','피드 저장 (4:5)',1350]]){
    await page.evaluate(()=>{window.cards=[];window.printed=[]});
    await click(name);
@@ -185,6 +187,25 @@ try{
    await check(mode);
    await page.locator('dialog header button').click();
  }
+ // Simulate a missing thumbnail on export. Other five images should still be rendered.
+ await page.evaluate(()=>{
+   window.cards=[];
+   const original=window.fetch;
+   const missing=document.querySelector('.companions img').src;
+   window.fetch=(input,init)=>{
+     if(input===missing){
+       window.fetch=original;
+       return Promise.reject(new Error('Fixture: missing artwork'));
+     }
+     return original(input,init);
+   };
+ });
+ await click('피드 저장 (4:5)');
+ await page.locator('dialog img').evaluate(img=>img.decode());
+ assert.equal(await page.evaluate(()=>window.cards.length),5);
+ assert(await page.getByText('불러오지 못한 그림은 도감 번호로 표시했어요.').isVisible());
+ await page.locator('dialog header button').click();
+ console.log('PASS partial image fallback');
  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
  await click('링크 복사');
  const link=await page.evaluate(()=>navigator.clipboard.readText());

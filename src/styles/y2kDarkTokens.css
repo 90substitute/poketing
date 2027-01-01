@@ -12,10 +12,10 @@
   --pk-out:var(--pk-hi) var(--pk-lo) var(--pk-lo) var(--pk-hi);
   --pk-in:var(--pk-lo) var(--pk-hi) var(--pk-hi) var(--pk-lo);
   --pk-lcd:#DCE2D8;
-  --pk-dot:#b9c3b9;
   --pk-grid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23838b9a' fill-opacity='.32' d='M0 0h1v1H0z'/%3E%3C/svg%3E");
   min-height:100dvh;
-  padding:16px 8px;
+  padding:0;
+  overflow-wrap:anywhere;
   color:var(--pk-ink);
   background:var(--pk-desk) var(--pk-grid) 0 0/16px 16px;
   font:14px/1.5 Galmuri11,monospace;
@@ -54,13 +54,12 @@
 .pk-os :focus-visible,.pk-stat>span:focus-within { outline:2px dotted var(--pk-ink); outline-offset:2px }
 .pk-frame {
   width:min(390px,100%);
-  margin:16px auto 0;
-  min-height:696px;
+  margin:0 auto;
+  min-height:100dvh;
   padding:12px;
   display:flex;
   flex-direction:column;
-  gap:16px;
-  outline:1px solid var(--pk-key);
+  gap:12px;
   background-color:color-mix(in srgb,var(--pk-face) 32%,transparent);
 }
 .pk-os .pk-window { padding:4px; margin:auto 0; box-shadow:4px 4px 0 var(--pk-lo) }
@@ -79,7 +78,8 @@
 .pk-os header button { padding:0; width:24px; min-height:24px }
 .pk-window section { display:grid; gap:16px; padding:16px 12px 12px }
 .pk-os small { display:block; font-size:12px; color:var(--pk-muted) }
-.pk-os :is(.pk-lcd,input:not([type=range],[type=file],[type=checkbox])) {
+.pk-os .pk-lcd,
+.pk-os input:not([type=range],[type=file],[type=checkbox]) {
   border:2px solid;
   border-color:var(--pk-in);
   background-color:var(--pk-desk);
@@ -96,7 +96,7 @@
 .pk-lcd img { max-width:78%; object-fit:contain }
 
 .pk-name > :last-child { text-align:right }
-.pk-os h2 { font-size:24px; font-weight:bold }
+.pk-os h2 { font-size:20px; font-weight:bold }
 .pk-os strong { font:bold 36px/1.1 Galmuri11,monospace; color:var(--pk-heart) }
 .pk-stat { display:grid; grid-template-columns:76px 1fr 32px; gap:8px; align-items:center; min-height:28px; font-size:12px }
 .pk-meter { display:flex; gap:2px; height:12px; margin:8px 0 }
@@ -106,14 +106,10 @@
 .pk-os em { font-style:normal; color:var(--pk-heart) }
 .pk-os svg { margin:0 auto 4px }
 .pk-os input:not([type=range],[type=file],[type=checkbox]) { width:64px; padding:8px }
-.pk-os .pk-shapes { margin-top:12px; font-size:12px }
+.pk-os .pk-shapes { font-size:12px }
 .pk-shapes button { padding:8px 4px; flex:1 }
 .pk-window section > div > button + small { margin-top:12px }
-.pk-os dialog::backdrop { background:#080910b8 }
-.pk-os dialog h2 { font-size:18px }
 
-.pk-os {padding:0;overflow-wrap:anywhere}
-.pk-frame{margin:0 auto;min-height:100dvh;padding:12px 8px 28px;outline:0}
 .pk-frame main{margin:auto 0}
 .pk-os dialog{width:min(360px,94vw);max-height:94dvh;margin:auto;background:var(--pk-face);color:inherit}
 .pk-os dialog::backdrop{background:#0d0c16cf}
@@ -123,7 +119,6 @@
 .pk-os .system button{font-size:12px}
 .pk-os .system button.brand{border:none;background:none;letter-spacing:2px}
 .pk-os h1{text-align:center;font:bold 32px Galmuri11;letter-spacing:4px;padding:12px;background:var(--pk-title)}
-.pk-os h2{font-size:20px}
 .pk-os fieldset,.pk-os form{display:grid;gap:16px;min-width:0}
 .pk-os section{grid-template-columns:minmax(0,1fr)}
 .pk-os .pk-window input:not([type=range],[type=file],[type=checkbox],[type=number]),.pk-os select{
@@ -141,8 +136,6 @@
 .crop:after{content:'';position:absolute;inset:9% 17%;border:2px dashed #f1eff7;outline:1px dashed #121118;border-radius:50%;pointer-events:none}
 
 .pk-os .pk-row input{min-width:0}
-.pk-os .pk-stat{font-size:12px}
-.pk-os dialog .pk-lcd span{line-height:64px}
 .pk-os dialog h2{font-size:18px}
 
 .pk-artwork { object-fit:contain; flex-shrink:0 }
@@ -162,7 +155,6 @@
 .pk-os .height-field input[aria-invalid=true] { outline:1px solid var(--pk-heart) }
 
 
-.pk-frame { padding:12px 12px 20px; gap:12px }
 .pk-os .system .brand { display:flex; align-items:center; gap:8px; padding:0 4px; font-weight:bold; font-size:14px }
 .pk-os .system svg, .pk-os a svg, .pk-os .start svg { margin:0; flex:none }
 .pk-os .stack { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
@@ -198,7 +190,7 @@
 .pk-os .rights {font-size:clamp(8px,2.6vw,10px);letter-spacing:-.25px;line-height:1.6;text-wrap:balance}
 .pk-os a.promo {
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:10px 12px;
+  padding:6px 12px;
   background:var(--pk-face);border:2px solid;border-color:var(--pk-out);
   text-decoration:none;text-align:left;font-size:12px;line-height:1.65;word-break:keep-all;
 }
@@ -213,7 +205,6 @@
 .body-input {display:grid; grid-template-columns:80px 1fr; gap:12px;align-items:start}
 .pk-os .body-input select {padding:10px 4px}
 .pk-os .body-input .height-field {gap:6px}
-.pk-os .pk-shapes { margin-top:0 }
 .line {display:flex;align-items:center;justify-content:space-between;letter-spacing:2px}
 .axes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .axes>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -227,7 +218,8 @@
   .progress .pk-meter i[data-lit=true] {animation:pulse .8s steps(3) infinite alternate}
   @keyframes pulse {to{opacity:.6}}
 }
-.pk-os .result>article>section {gap:12px;padding:12px}
+.pk-os .stack.result {gap:8px}
+.pk-os .result>article>section {gap:8px;padding:8px 12px}
 .result .pk-lcd span {line-height:70px}
 .pk-os .result h2 {font-size:22px;line-height:1.25}
 .pk-os .impression {display:block;margin:4px 0 6px;font-size:12px}

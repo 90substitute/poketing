@@ -22,8 +22,9 @@ try {
     console.log('COVERAGE', mode, 'all group winners',rows.reduce((sum,r)=>sum+r.active,0),
       'mean distinct per cell',totals.reduce((sum,n)=>sum+n,0)/totals.length,'min',Math.min(...totals),'max',Math.max(...totals));
   }
-  assert.deepEqual(mbtiToVibeAxes('ENTJ'),{vibeTemp:1.4,vibeEnergy:0.4});
-  assert.deepEqual(mbtiToVibeAxes('ISFP'),{vibeTemp:-1.4,vibeEnergy:-0.4});
+  assert.deepEqual(mbtiToVibeAxes('ENTJ'),{vibeTemp:1.4,vibeEnergy:0.2});
+  assert.deepEqual(mbtiToVibeAxes('ISFP'),{vibeTemp:-1.4,vibeEnergy:-0.2});
+  assert.deepEqual(mbtiToVibeAxes('ENTJ','spec'),{vibeTemp:1.4,vibeEnergy:0.4});
   let tested=0;
   for(const key of ALL_BUCKET_KEYS){
     const pool=getBucketSpecies(key);

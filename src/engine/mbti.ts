@@ -6,7 +6,7 @@ export function isMbti(value: string): value is Mbti {
 }
 
 // Integer hundredths keep the 16 combinations reproducible.
-export function mbtiToVibeAxes(type: Mbti, mode: 'spec' | 'uniform' = 'spec') {
+export function mbtiToVibeAxes(type: Mbti, mode: 'spec' | 'uniform' = 'uniform') {
   const [ei, ns, ft, jp] = type;
   const e = ei === 'E' ? 1 : -1;
   const n = ns === 'N' ? 1 : -1;

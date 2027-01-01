@@ -103,7 +103,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
 
   const handleRunAnalysis = async () => {
     if (!physique || !complete || isAnalyzing) return;
-    const {vibeTemp,vibeEnergy} = mbtiToVibeAxes(type, 'uniform');
+    const {vibeTemp,vibeEnergy} = mbtiToVibeAxes(type);
     if (photos.length === 0) {
       setErrorMessage('얼굴 사진을 1장 이상 업로드해주세요. (최대 3장까지 평균 분석 가능)');
       return;
