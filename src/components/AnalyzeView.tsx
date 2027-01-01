@@ -316,7 +316,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
           </div>
         )}
 
-        {/* Roll / Yaw >= 15 deg Warning Banner */}
+        {/* Side-Profile (Yaw >= 22 deg) Warning Banner (Roll tilt is auto-straightened) */}
         {pendingAngleWarning && (
           <div
             id="angle-warning-banner"
@@ -325,7 +325,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
             <div className="flex items-start gap-2 text-[#8C5205]">
               <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#C97A12]" />
               <div className="text-[12.5px] leading-relaxed">
-                <p className="font-bold">얼굴 각도가 15° 이상 기울어져 감지되었어요</p>
+                <p className="font-bold">옆모습 각도가 크게 감지되었어요</p>
                 <ul className="mt-1 space-y-0.5 text-[12px]">
                   {pendingAngleWarning.qualityReports
                     .filter((r) => r.hasAngleWarning)
@@ -336,7 +336,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
                     ))}
                 </ul>
                 <p className="mt-1 text-[11.5px] opacity-90">
-                  정면 사진으로 교체하면 더 정확하지만, Roll 보정이 적용되어 그대로 진행할 수도 있습니다.
+                  고개 기울기는 자동 보정되지만, 옆으로 많이 돌린 사진은 눈·얼굴 폭 비율이 달라질 수 있어 정면 사진을 권장해요.
                 </p>
               </div>
             </div>

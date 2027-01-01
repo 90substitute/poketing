@@ -27,6 +27,10 @@ export interface ExtractedGeometry {
   features8: FeatureVector8;
   rollDeg: number;
   yawDeg: number;
+  faceWidthPx: number;
+  faceHeightPx: number;
+  faceWidthRatio: number;
+  faceHeightRatio: number;
 }
 
 /**
@@ -182,6 +186,10 @@ export function extractFacialGeometry(
     ],
     rollDeg: Math.round(rollDeg * 10) / 10,
     yawDeg: Math.round(yawDeg * 10) / 10,
+    faceWidthPx: Math.round(cheekWidth),
+    faceHeightPx: Math.round(faceHeight),
+    faceWidthRatio: Math.round((cheekWidth / w) * 1000) / 1000,
+    faceHeightRatio: Math.round((faceHeight / h) * 1000) / 1000,
   };
 }
 

@@ -197,7 +197,13 @@ def extract_facial_geometry(
         midface_ratio,
         eye_spacing,
     ]
-    return features8, round(roll_deg, 1), round(yaw_deg, 1)
+    face_metrics = {
+        "face_w_px": round(cheek_width),
+        "face_h_px": round(face_height),
+        "face_w_ratio": cheek_width / w,
+        "face_h_ratio": face_height / h,
+    }
+    return features8, round(roll_deg, 1), round(yaw_deg, 1), face_metrics
 
 
 def compute_trimmed_stats(samples: np.ndarray, trim_fraction: float) -> Dict[str, Dict[str, float]]:
@@ -275,7 +281,14 @@ def main() -> int:
         help="Write computed mu/sigma directly to src/engine/calibration.generated.json",
     )
     parser.add_argument("--trim", type=float, default=0.05, help="Upper/lower trim fraction (default: 0.05)")
-    parser.add_argument("--max-angle", type=float, default=15.0, help="Max allowed |Roll|/|Yaw| degrees (default: 15)")
+    parser.add_argument(
+        "--max-yaw",
+        "--max-angle",
+        dest="max_yaw",
+        type=float,
+        default=22.0,
+        help="Max allowed side-profile |Yaw| degrees (Roll is auto-corrected, default: 22)",
+    )
     parser.add_argument(
         "--output",
         default=str(repo_root / "src" / "engine" / "calibration.generated.json"),
@@ -342,12 +355,20 @@ def main() -> int:
                 if detection.facial_transformation_matrixes
                 else None
             )
-            features8, roll_deg, yaw_deg = extract_facial_geometry(
+            features8, _roll_deg, yaw_deg, face_metrics = extract_facial_geometry(
                 detection.face_landmarks[0], width, height, matrix
             )
 
-            if abs(roll_deg) > args.max_angle or abs(yaw_deg) > args.max_angle:
-                rejected["angle_exceeded"] += 1
+            if (
+                face_metrics["face_w_px"] < 72
+                or face_metrics["face_h_px"] < 85
+                or (face_metrics["face_w_ratio"] < 0.12 and face_metrics["face_h_ratio"] < 0.10)
+            ):
+                rejected["face_too_small"] += 1
+                continue
+
+            if abs(yaw_deg) > args.max_yaw:
+                rejected["yaw_exceeded"] += 1
                 continue
 
             valid_samples.append(features8)

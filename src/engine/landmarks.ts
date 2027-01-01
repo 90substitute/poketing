@@ -5,28 +5,57 @@ import { averageFeatures8, extractFacialGeometry } from './features';
 const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
 const FACE_LANDMARKER_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const ANGLE_WARNING_DEG = 15;
+
+// Roll (in-plane head tilt) is mathematically auto-corrected in extractFacialGeometry -> no warning needed.
+// Only strong 3D side-profile rotation (Yaw >= 22 deg) causes perspective foreshortening warning.
+const YAW_WARNING_DEG = 22;
 const MAX_CANVAS_DIM = 1024;
+
+// Minimum detected face size thresholds to ensure accurate eye/brow/lip landmarks
+const MIN_FACE_WIDTH_PX = 72;
+const MIN_FACE_HEIGHT_PX = 85;
+const MIN_FACE_WIDTH_RATIO = 0.12;
+const MIN_FACE_HEIGHT_RATIO = 0.1;
 
 let landmarkerPromise: Promise<FaceLandmarker> | null = null;
 
+export type FaceQualityErrorCode =
+  | 'NO_FACE'
+  | 'MULTIPLE_FACES'
+  | 'FACE_TOO_SMALL'
+  | 'IMAGE_LOAD_FAILED'
+  | 'ENGINE_INIT_FAILED';
+
 export class FaceQualityError extends Error {
-  code: 'NO_FACE' | 'MULTIPLE_FACES' | 'IMAGE_LOAD_FAILED' | 'ENGINE_INIT_FAILED';
+  code: FaceQualityErrorCode;
   photoIndex: number;
   fileName: string;
 
-  constructor(
-    code: 'NO_FACE' | 'MULTIPLE_FACES' | 'IMAGE_LOAD_FAILED' | 'ENGINE_INIT_FAILED',
-    message: string,
-    photoIndex = 0,
-    fileName = ''
-  ) {
+  constructor(code: FaceQualityErrorCode, message: string, photoIndex = 0, fileName = '') {
     super(message);
     this.name = 'FaceQualityError';
     this.code = code;
     this.photoIndex = photoIndex;
     this.fileName = fileName;
   }
+}
+
+function isFaceTooSmall(extracted: {
+  faceWidthPx: number;
+  faceHeightPx: number;
+  faceWidthRatio: number;
+  faceHeightRatio: number;
+}): boolean {
+  if (extracted.faceWidthPx < MIN_FACE_WIDTH_PX || extracted.faceHeightPx < MIN_FACE_HEIGHT_PX) {
+    return true;
+  }
+  if (
+    extracted.faceWidthRatio < MIN_FACE_WIDTH_RATIO &&
+    extracted.faceHeightRatio < MIN_FACE_HEIGHT_RATIO
+  ) {
+    return true;
+  }
+  return false;
 }
 
 async function createFaceLandmarker(): Promise<FaceLandmarker> {
@@ -180,17 +209,18 @@ export async function extractFaceFeaturesFromFiles(
         matrixData ? Array.from(matrixData) : undefined
       );
 
-      const absRoll = Math.abs(extracted.rollDeg);
-      const absYaw = Math.abs(extracted.yawDeg);
-      const hasAngleWarning = absRoll >= ANGLE_WARNING_DEG || absYaw >= ANGLE_WARNING_DEG;
+      if (isFaceTooSmall(extracted)) {
+        throw new FaceQualityError(
+          'FACE_TOO_SMALL',
+          `${i + 1}번째 사진에서 얼굴이 너무 작게 나왔어요(${extracted.faceWidthPx}×${extracted.faceHeightPx}px). 전신·원거리 사진 대신 얼굴이 크게 잘 보이는 상반신/셀카 사진으로 바꿔주세요.`,
+          i,
+          file.name
+        );
+      }
 
-      const reasons: string[] = [];
-      if (absRoll >= ANGLE_WARNING_DEG) {
-        reasons.push(`고개 기울기(Roll) 약 ${Math.round(absRoll)}°`);
-      }
-      if (absYaw >= ANGLE_WARNING_DEG) {
-        reasons.push(`측면 회전(Yaw) 약 ${Math.round(absYaw)}°`);
-      }
+      // Roll is automatically counter-rotated; only strong side-profile (Yaw >= 22°) triggers warning
+      const absYaw = Math.abs(extracted.yawDeg);
+      const hasAngleWarning = absYaw >= YAW_WARNING_DEG;
 
       qualityReports.push({
         photoIndex: i,
@@ -199,7 +229,7 @@ export async function extractFaceFeaturesFromFiles(
         rollDeg: extracted.rollDeg,
         yawDeg: extracted.yawDeg,
         hasAngleWarning,
-        warningReason: reasons.length > 0 ? reasons.join(' · ') : undefined,
+        warningReason: hasAngleWarning ? `옆모습 회전(Yaw) 약 ${Math.round(absYaw)}°` : undefined,
       });
 
       vectors.push(extracted.features8);
@@ -231,7 +261,7 @@ export interface BatchCalibrationPhotoOutcome {
 
 /**
  * Extracts a single photo strictly in browser memory for the ?debug=1 batch calibrator.
- * Rejects photos with != 1 face or |roll| > 15° or |yaw| > 15°, always revoking Object URL.
+ * Auto-corrects Roll; rejects photos with != 1 face, too-small face, or |yaw| > 22°.
  */
 export async function extractSinglePhotoForCalibration(
   file: File
@@ -262,11 +292,19 @@ export async function extractSinglePhotoForCalibration(
       matrixData ? Array.from(matrixData) : undefined
     );
 
-    if (Math.abs(extracted.rollDeg) > ANGLE_WARNING_DEG || Math.abs(extracted.yawDeg) > ANGLE_WARNING_DEG) {
+    if (isFaceTooSmall(extracted)) {
       return {
         fileName: file.name,
         accepted: false,
-        reason: `각도 초과 (Roll ${extracted.rollDeg}°, Yaw ${extracted.yawDeg}°)`,
+        reason: `얼굴 크기 부족 (${extracted.faceWidthPx}×${extracted.faceHeightPx}px)`,
+      };
+    }
+
+    if (Math.abs(extracted.yawDeg) > YAW_WARNING_DEG) {
+      return {
+        fileName: file.name,
+        accepted: false,
+        reason: `측면 회전 초과 (Yaw ${extracted.yawDeg}°)`,
         rollDeg: extracted.rollDeg,
         yawDeg: extracted.yawDeg,
       };

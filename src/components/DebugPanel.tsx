@@ -109,7 +109,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
 
       if (acceptedVectors.length < 3) {
         setBatchError(
-          `품질 게이트(단독 정면, Roll/Yaw ≤ 15°)를 통과한 사진이 ${acceptedVectors.length}장뿐입니다. 최소 3장(권장 30~50장) 이상의 정면 사진을 투입해 주세요.`
+          `품질 게이트(단독 얼굴 · 충분한 얼굴 크기 · 측면 Yaw ≤ 22°, 기울기 Roll 자동 보정)를 통과한 사진이 ${acceptedVectors.length}장뿐입니다. 최소 3장(권장 30~50장) 이상의 정면 사진을 투입해 주세요.`
         );
         return;
       }
@@ -588,7 +588,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                       정면 얼굴 사진 10~100장 다중 선택 또는 드래그앤드롭
                     </p>
                     <p className="text-[10.5px] text-[#8C95AA]">
-                      단독 얼굴 + Roll/Yaw ≤ 15° 자동 필터링 · JPG/PNG/WebP
+                      단독 얼굴 · 얼굴 크기 · 측면 Yaw ≤ 22° 자동 필터링 (기울기 Roll 자동 보정)
                     </p>
                   </>
                 )}
