@@ -169,6 +169,10 @@ try{
  assert(await page.locator('.promo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
  for(const [mode,name,height] of [['story','스토리 저장 (9:16)',1920],['feed','피드 저장 (4:5)',1350]]){
    await page.evaluate(()=>{window.cards=[];window.printed=[]});
+   if(mode==='feed')await page.evaluate(()=>{
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='image/png'});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.shared=files[0].name}});
+   });
    await click(name);
    const png=page.locator('dialog img');
    await png.evaluate(img=>img.decode());
@@ -186,6 +190,16 @@ try{
      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
      return [0,1700].every(y=>ctx.getImageData(0,y,1080,220).data.every((v,i)=>i%4===3||v<=66));
    }));
+   const ig=page.locator('dialog .open-instagram');
+   assert.equal(await ig.getAttribute('href'),'https://www.instagram.com/');
+   assert.equal(await ig.getAttribute('rel'),'noopener noreferrer');
+   assert.equal(await ig.getAttribute('target'),'_blank');
+   assert.equal(await page.locator('dialog [download]').count(),0);
+   assert(await page.locator('dialog').getByText('이미지를 길게 눌러 저장').isVisible());
+   if(mode==='feed'){
+     await click('이미지 공유');
+     assert.match(await page.evaluate(()=>window.shared),/_feed\.png$/);
+   }
    await check(mode);
    await page.locator('dialog header button').click();
  }

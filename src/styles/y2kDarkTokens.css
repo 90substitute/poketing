@@ -248,3 +248,7 @@
  .pk-os .axes {gap:4px}
  .companions li span {font-size:10px}
 }
+
+.pk-os a.raised.open-instagram {background:var(--pk-heart);color:var(--pk-desk);border-top-color:#ffa6bd;border-left-color:#ffa6bd}
+.pk-os a.raised.open-instagram:active {border-color:var(--pk-lo) #ffa6bd #ffa6bd var(--pk-lo)}
+@media (pointer:coarse) { .desktop-tip {display:none} }
