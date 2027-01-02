@@ -18,7 +18,7 @@ jobs:
           node-version: 24
       - working-directory: reel
         run: |
-          npm install --no-save --prefix . --ignore-scripts playwright @ffmpeg-installer/linux-x64@4.1.0
+          npm install --no-save --prefix . --ignore-scripts playwright http-server @ffmpeg-installer/linux-x64@4.1.0
           F=node_modules/@ffmpeg-installer/linux-x64/ffmpeg
           chmod +x "$F"
           "$F" -loglevel error -i Poketing-Reel.mp4 -frames:v 1 -y first.png
@@ -33,8 +33,9 @@ jobs:
         env:
           TEST_SITE: http://localhost:4173/reel/
         run: |
-          python -m http.server 4173 --directory .. >/tmp/log 2>&1 &
+          node_modules/.bin/http-server .. -p 4173 -c-1 >/tmp/log 2>&1 &
           sleep 1
+          curl -sS -I -H "Range: bytes=500-800" http://localhost:4173/reel/Poketing-Reel.mp4
           node --input-type=module <<'JS'
           import {chromium} from 'playwright'
           import assert from 'node:assert/strict'
@@ -57,6 +58,9 @@ jobs:
            assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1))
            for (const [t,top] of [[0,0.683],[2.95,0.683],[7.8,0],[15.9,0.607],[0.5,0.683]]){
              await v.evaluate((v,t)=>new Promise(resolve=>{v.onseeked=()=>resolve(true);v.currentTime=t}),t)
+             const actual=await v.evaluate(v=>[v.currentTime,v.seekable.end(0)])
+             console.log('SEEK',w,t,actual)
+             assert(Math.abs(actual[0]-t)<.02)
              assert.equal(await p.locator('#open').isVisible(),!!top)
              assert.equal(await p.locator('#follow').isVisible(),t>=14)
              if(top)assert.equal(await v.evaluate((v,y)=>{const r=v.getBoundingClientRect();return document.elementFromPoint(r.x+r.width*.49,r.y+r.height*y)?.id},top),'open')
