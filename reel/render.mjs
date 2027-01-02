@@ -64,7 +64,7 @@ function avatar(x,y,p,kind,t,excited=false){
  oval(7,4,34,28,15,lo);oval(8,5,32,26,14,hair)
  for(const X of [7,35]){oval(X,22,6,9,3,lo);oval(X+1,23,4,7,2,sh)}
  oval(10,9,28,30,13,lo);oval(11,10,26,28,13,sh);oval(12,12,24,25,11,skin)
- const gaze=a?1:-1;const blink=(t+kind*.83)%2.52<.13
+ const gaze=a?1:-1;const blink=(t+.78+kind*.83)%2.52<.13
  for(const ex of [17,30]){
    box(ex-2,20,5,1,hair);box(ex-3,21,2,1,hair)
    box(ex-3,29,6,2,a?'#fd907e':'#e48d71')
@@ -143,7 +143,7 @@ function screen(t){
  background(t)
  if(t<2.45||t>=15.84){
   if(t>=15.84)t=0
-  title('나랑 잘 맞는 포켓몬에','왜 네가 나와?')
+  title('내 포켓몬 상성표에','왜 네가 나와?')
   pair(t)
   button(234,1264,572,'시작하기',t>=2.2)
   const a=ease(ramp(t,1.45,2.16))
@@ -168,7 +168,7 @@ function screen(t){
   c.restore()
   const pos=[1,3,4,7]
   const j=pin(Math.floor((v-1.03)/.32),-1,3)
-  const xAt=i=>210+77*i+Math.floor(i/2)*11
+  const xAt=i=>213+77*i+Math.floor(i/2)*11
   line('MBTI',194,y+492,34,ink,true,180,'left')
   line('ISFP'.slice(0,j+1)+'_'.repeat(3-j),832,y+492,38,mint,true,166,'right')
   for(let i=0;i<8;i++){
@@ -187,9 +187,9 @@ function screen(t){
   line('ANALYZING'+'.'.repeat(1+Math.floor(v*6)%3),mx,872,56)
   for(let j=0;j<24;j++)box(195+27*j,959,22,58,j<Math.floor(v*30)?mint:key)
  }else if(t<9.45){
-  line('내 결과는 이랬는데',mx,424,67)
+  line('내 결과는 이랬는데',mx,404,67)
   const s=ease((t-6.65)*3.5)
-  const y=round(512+(1-s)*105)
+  const y=round(480+(1-s)*105)
   // Actual product capture, displayed as a single intact interface.
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
   c.drawImage(result,12,73,366,562,198,y,644,989)
@@ -208,21 +208,21 @@ function screen(t){
   line('넌 뭐 나왔어?',490,724,47)
   avatar(179,830,2,1,t)
   raised(299,832,495,94,'#cde6db',false,ink)
-  const message=v<.59?'.'.repeat(1+Math.floor(v*5)):'나 식스테일!'.slice(0,Math.floor((v-.59)*16)+1)
+  const message=v<.59?'.'.repeat(1+Math.floor(v*5)):'나 헬가 떴어!'.slice(0,Math.floor((v-.59)*16)+1)
   line(message,546,879,47,dark)
-  const y=round(1082+425*(1-ease(ramp(v,.65,1.13))))
+  const y=round(1058+425*(1-ease(ramp(v,.65,1.13))))
   if(v>.65){
     c.drawImage(result,18,505,354,130,166,y,708,260)
     if(v>1.35){
       const p=ease(ramp(v,1.35,1.7))
-      const x=720,yy=y+60
+      const x=319,yy=y+60
       box(x,yy,137*p,6,pink);box(x,yy+198,137*p,6,pink)
       box(x,yy,6,198*p,pink);box(x+131,yy,6,198*p,pink)
-      if(v>1.72)heart(786,yy-10,6+round(Math.sin(t*tau*2)),pink)
-      cursor(471+p*276,1445-124*p,v>1.68&&v<1.85)
+      if(v>1.72)heart(387,yy-10,6+round(Math.sin(t*tau*2)),pink)
+      cursor(634-207*p,1420-110*p,v>1.68&&v<1.85)
     }
   }
-  if(v>1.88)line('…너잖아 ㅋㅋ',mx,1445,59,pink)
+  if(v>1.88)line('…너잖아 ㅋㅋ',mx,1412,59,pink)
  }else{
   title('내 상성에 너도 있나?','포켓팅 해 볼래?')
   pair(t,true)
@@ -246,8 +246,9 @@ const render=process.argv.includes('--encode')
 let first
 for(let i=0;i<=F;i++){
  if(!render&&!frames.includes(i)&&i!==F)continue
- screen((i%F)/fps)
- if(i===0||i===F){
+ if(i%45===0)global.gc?.()
+ screen(i===959 ? 0 : (i%F)/fps)
+ if(i===0||i===959||i===F){
   const hash=createHash('sha256').update(canvas.data()).digest('hex')
   if(i===0)first=hash
   else assert.equal(hash,first)
