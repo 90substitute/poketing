@@ -4,9 +4,15 @@ import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 for(const [alias,s] of [['pix',''],['bold','-Bold']])assert(GlobalFonts.registerFromPath('node_modules/galmuri/dist/Galmuri11'+s+'.ttf',alias))
-const result=await loadImage('evidence/result.png')
-const mark=await loadImage('../public/creator-wordmark.png')
-const W=1080,H=1920,fps=60,F=960,canvas=createCanvas(W,H),c=canvas.getContext('2d')
+import {readFileSync} from 'node:fs'
+const data=JSON.parse(readFileSync('evidence/positions.json','utf8'))
+const {name,rate,friend:partner}=data.report
+const grabs={}
+for(const k of Object.keys(data))if(k!=='report')grabs[k]=await loadImage('evidence/'+k+'.png')
+assert(grabs.card.width>=1098)
+assert(grabs.brand.width>=1098)
+
+const W=1080,H=1920,fps=60,F=1008,canvas=createCanvas(W,H),c=canvas.getContext('2d')
 const ink='#F1EFF7',dim='#b2aaca',dark='#121118',panel='#1D1B26',key='#332f47',hi='#696184',lo='#080712',vio='#4C3F91',pink='#FF5C8A',mint='#7CE0B8',lav='#b6a1ff'
 const pin=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),round=Math.round,tau=2*Math.PI
 const ease=x=>1-Math.pow(1-pin(x),4)
@@ -41,8 +47,8 @@ function windowBox(x,y,w,h,title,color=vio){
  box(x+w-96,y+54,22,4,ink);box(x+w-59,y+30,26,26,ink);box(x+w-55,y+34,18,18,color)
 }
 function button(x,y,w,label,down=false,clr=pink){
- const d=down?5:0;raised(x+d,y+d,w,92,clr,down,'#ffc5d9')
- tri(x+54+d,y+47+d,6,lo);line(label,x+w/2+16+d,y+46+d,44,lo,true,w-150)
+ const d=down?5:0;raised(x+d,y+d,w,104,clr,down,'#ffc5d9')
+ tri(x+47+d,y+53+d,6,lo);line(label,x+w/2+23+d,y+53+d,47,lo,true,w-150)
 }
 function avatar(x,y,p,kind,t,excited=false){
  // Two original 48px webcam avatars with stepped eye, mouth and hair animation.
@@ -113,11 +119,10 @@ function background(t){
  }
  const a=(t+1.2)%4
  if(a<1)for(let j=0;j<14;j++)box(1024-round(a*860)+j*10,60+round(a*156)-j*4,9,4,j<3?lav:hi)
- heart(167,281,4,pink);line('POKETING',208,281,36,ink,true,280,'left')
- place(816,276,1,()=>{c.rotate(-.065);c.drawImage(mark,-78,-31,156,62)})
- box(140,328,760,4,'#40394f')
+ shot('brand',mx,207,780,false)
+ box(132,311,776,4,'#40394f')
 }
-function title(s1,s2,shift=0){
+function title(s1,s2,shift=-43){
  line(s1,mx,437+shift,64,ink,true,764)
  line(s2,mx,548+shift,84,pink,true,760)
 }
@@ -128,9 +133,9 @@ function friend(x,y,who,t,excited=false){
 }
 function pair(t,end=false){
  const dy=round(12*Math.sin(t*tau/2))
- friend(144,702+dy,0,t,end||t>1.28)
- friend(560,760-dy,1,t,end||t>1.55)
- if(!end && t<1.05){
+ friend(144,702+dy,0,t,end||t>.7)
+ friend(560,760-dy,1,t,end||t>1.05)
+ if(!end && t<.7){
   raised(464,884,112,114,vio,false,lav)
   line('?',520,940+dy,76)
  }else{
@@ -140,124 +145,141 @@ function pair(t,end=false){
   for(const [x,y] of [[487,805],[559,996],[602,878],[456,1033]])star(x,y,4+(round(t*4)%3),mint)
  }
 }
-function screen(t){
- background(t)
- if(t<2.45||t>=15.84){
-  if(t>=15.84)t=0
-  title('내 포켓몬 상성표에','왜 네가 나와?')
-  pair(t)
-  button(234,1264,572,'시작하기',t>=2.2)
-  const a=ease(ramp(t,1.45,2.16))
-  cursor(806-92*a,1430-106*a,t>=2.2&&t<2.34)
- }else if(t<5.7){
-  const v=t-2.45
-  title('셀카 한 장이랑','MBTI를 넣었다')
-  const y=round(665+122*(1-ease(v*3.5)))
-  windowBox(158,y,724,728,'SCAN_INPUT.SYS')
-  raised(188,y+97,664,348,dark,true)
-  c.save();c.beginPath();c.rect(194,y+103,652,336);c.clip()
-  const s=ease(ramp(v,.05,.85))
-  avatar(352+22*(1-s),y+103-78*(1-s),7+2*(1-s),0,t)
-  for(const x of [348,692]){
-    for(const yy of [y+107,y+435]) {
-      const dx=x<500?1:-1,dy=yy<y+200?1:-1
-      box(x,yy,43*dx,6*dy,mint);box(x,yy,6*dx,42*dy,mint)
-    }
-  }
-  for(let a=0;a<2*Math.PI;a+=.118)box(mx+130*Math.cos(a),y+270+150*Math.sin(a),4,4,ink)
-  if(v<1.1){const yo=y+111+round(312*ramp(v,.04,1.1));box(197,yo,644,4,mint)}
-  c.restore()
-  const pos=[1,3,4,7]
-  const j=pin(Math.floor((v-1.03)/.32),-1,3)
-  const xAt=i=>213+77*i+Math.floor(i/2)*11
-  line('MBTI',194,y+492,34,ink,true,180,'left')
-  line('ISFP'.slice(0,j+1)+'_'.repeat(3-j),832,y+492,38,mint,true,166,'right')
-  for(let i=0;i<8;i++){
-   const x=xAt(i),sel=pos.slice(0,j+1).includes(i)
-   raised(x-31,y+539,75,69,sel?vio:key,sel,sel?lav:hi)
-   line('EINSFTJP'[i],x+6,y+574,36,sel?ink:dim)
-  }
-  button(186,y+624,668,'분석하기',v>2.88,j===3?pink:'#79506b')
-  let tx=718,ty=405
-  for(let i=0;i<4;i++){const a=ease(ramp(v,.72+.32*i,1.03+.32*i));tx+=(xAt(pos[i])+12-tx)*a;ty+=(587-ty)*a}
-  const a=ease(ramp(v,2.35,2.85))
-  cursor(tx+(685-tx)*a,y+ty+(682-ty)*a,(v>1.03&&v<2.16&&(v-1.03)%.32<.09)||v>2.88)
- }else if(t<6.65){
-  const v=t-5.7
-  windowBox(148,698,744,388,'POKETING.EXE')
-  line('ANALYZING'+'.'.repeat(1+Math.floor(v*6)%3),mx,872,56)
-  for(let j=0;j<24;j++)box(195+27*j,959,22,58,j<Math.floor(v*30)?mint:key)
- }else if(t<9.45){
-  line('내 결과는 이랬는데',mx,404,67)
-  const s=ease((t-6.65)*3.5)
-  const y=round(480+(1-s)*105)
-  // Actual product capture, displayed as a single intact interface.
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
-  c.drawImage(result,12,73,366,562,198,y,644,989)
-  if(t>7.66){
-   const v=ramp(t,7.66,8.42),xx=212+616*ease(v)
-   box(212,y+778,xx-212,5,mint);box(212,y+984,xx-212,5,mint)
-   if(v===1){box(212,y+778,5,206,mint);box(823,y+778,5,206,mint)}
-   cursor(xx-42,y+967,t>9.24)
-  }
- }else if(t<13.05){
-  const v=t-9.45
-  line('친구한테 물어보니까',mx,432,63)
-  windowBox(148,560,744,474,'FRIEND.MSG')
-  avatar(745,674,2,0,t)
-  raised(266,678,449,92,vio,false,hi)
-  line('넌 뭐 나왔어?',490,724,47)
-  avatar(179,830,2,1,t)
-  raised(299,832,495,94,'#cde6db',false,ink)
-  const message=v<.59?'.'.repeat(1+Math.floor(v*5)):'나 헬가 떴어!'.slice(0,Math.floor((v-.59)*16)+1)
-  line(message,546,879,47,dark)
-  const y=round(1058+425*(1-ease(ramp(v,.65,1.13))))
-  if(v>.65){
-    c.drawImage(result,18,505,354,130,166,y,708,260)
-    if(v>1.35){
-      const p=ease(ramp(v,1.35,1.7))
-      const x=319,yy=y+60
-      box(x,yy,137*p,6,mint);box(x,yy+198,137*p,6,mint)
-      box(x,yy,6,198*p,mint);box(x+131,yy,6,198*p,mint)
-      if(v>1.72)heart(457,yy-26,5+round(Math.sin(t*tau*2)),pink)
-      if(v<1.86)cursor(634-207*p,1420-110*p,v>1.68&&v<1.85)
-    }
-  }
-  if(v>1.88)line('…너잖아 ㅋㅋ',mx,1400,59,pink)
- }else{
-  title('내 상성에 너도 있나?','포켓팅 해 볼래?')
-  pair(t,true)
-  line('친구한테 보내고 같이 해 봐',mx,1270,48,ink)
-  line('90substitute.github.io/poketing/',mx,1352,36,mint,false,756)
-  line('@daeta._.m',mx,1426,32,dim,false,338)
+// Grab rectangles are measured on the live DOM at the same scale as the PNGs.
+function shot(id,cx,y,width,shadow=true){
+ const im=grabs[id],k=width/im.width,w=round(width),h=round(im.height*k),x=round(cx-w/2)
+ if(shadow)box(x+9,y+9,w,h,lo)
+ c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
+ c.drawImage(im,x,round(y),w,h);c.restore()
+ return (name,fx=.5,fy=.5)=>{
+  const [u,v,a,b]=data[id][name]
+  return [x+(u+a*fx)*k,y+(v+b*fy)*k,k*a,k*b]
  }
- // A segmented OS shutter links each scene and closes back into frame zero.
- for(const cut of [2.45,5.7,6.65,9.45,13.05,15.84]){
-  const a=t-cut
-  if(Math.abs(a)>.155)continue
-  for(let i=0;i<32;i++){
-   const k=pin(1.22-Math.abs(a)*8-(i%4)*.07)
-   if(k>0)box(i%2?W*(1-k):0,338+i*38,W*k,38,[vio,'#584a9c','#42357c','#382e69'][i%4])
+}
+function moving(from,to,u,down){
+ const d=ease(u)
+ cursor(from[0]+d*(to[0]-from[0]),from[1]+d*(to[1]-from[1]),down)
+}
+function corners([x,y,w,h],clr,m=6){
+ for(const i of [0,1])for(const j of [0,1]){
+  const a=x+(w/2+m)*(i?1:-1),b=y+(h/2+m)*(j?1:-1)
+  box(a,b,i?-26:26,j?-5:5,clr)
+  box(a,b,i?-5:5,j?-26:26,clr)
+ }
+}
+function hook(b){
+ const t=b*.35
+ title('내 포켓몬 상성표에','왜 네가 나와?')
+ const bump=1+.055*Math.sin(pin((b-2)*1.4)*Math.PI)
+ const z=.84*bump
+ place(mx-520*z,787-926*z,z,()=>pair(t,false))
+ const who=shot('row',mx,1022,708)('h')
+ if(b>=2){
+  const p=pin((b-2)*4)
+  if(p>0)corners(who,mint,6)
+  if(b>=2.25)heart(who[0],who[1]-who[3]/2-16,4+round(Math.sin(b*Math.PI)),pink)
+ }
+ const press=b>=7&&b<7.36
+ button(168,1260,704,'프로필 링크에서 테스트',press)
+ line('@daeta._.m',mx,1422,40,mint,true)
+ const a=ease(ramp(b,0,2))
+ const at=[819+(who[0]-819)*a,1207+(who[1]+49-1207)*a]
+ moving(at,[794,1336],ramp(b,4.25,6.65),press||(b>=2&&b<2.26))
+}
+function screen(b){
+ const t=b*.35
+ background(t)
+ if(b<9)hook(b)
+ else if(b<11.5){
+  line('셀카 한 장으로',mx,401,63)
+  const target=shot('landing',mx,491,742)('start',.76,.61)
+  moving([865,1392],target,ramp(b,9,10),b>=10&&b<10.4)
+ }else if(b<14){
+  line('얼굴을 맞추고',mx,394,62)
+  const apply=shot('crop',mx,477,625)('apply',.73,.53)
+  moving([720,981],apply,ramp(b,11.65,13),b>=13&&b<13.42)
+ }else if(b<22){
+  line(b<20?'MBTI만 고르면?':'과연 내 닮은꼴은?',mx,386,60)
+  const i=pin(Math.floor(b-14),0,4)
+  const id=b<20?'form'+i:'scan'
+  const get=shot(id,mx,461,644)
+  if(b<20){
+   const stops=[[737,1031],...Array.from('ISFP',k=>get(k,.51,.65)),get('go',.69,.5)]
+   const next=i+1,time=next<5?14+next:20
+   moving(stops[i],stops[next],ramp(b,time-(next<5?.7:1.42),time),i>0&&b-14-i<.29)
+  }
+ }else if(b<28.5){
+  const scale=ease(ramp(b,24.84,26.08)),ww=546+238*scale
+  const y=round(448+46*(1-ease(ramp(b,22,22.62))))
+  line(b<25?'나는 '+name+' '+rate:'근데 여기 잠깐.',mx,379,57,b<25?ink:pink)
+  c.save();c.beginPath();c.rect(82,432,890,1060);c.clip()
+  const get=shot('card',mx,y-461*scale,ww)
+  c.restore()
+  if(b>24.55){
+   const at=get('party',.72,.77),save=get('save',.82,.57)
+   if(b>=26&&b<27.68)corners(get('party'),mint,10)
+   moving(b<26?[810,1400]:at,b<26?at:save,b<26?ramp(b,24.55,26):ramp(b,27.1,28),b>=28&&b<28.3)
+  }
+ }else if(b<32){
+  line('친구한테 보내 봤다',mx,381,59)
+  const target=shot('share',mx,458,601)('go',.74,.6)
+  moving([393,1277],target,ramp(b,29.2,31),b>=31&&b<31.36)
+ }else if(b<40){
+  const a=b-32
+  line('답장이 왔다',mx,410,66)
+  windowBox(148,523,744,465,'FRIEND.MSG')
+  avatar(745,634,2,0,t)
+  raised(266,636,449,92,vio,false,hi)
+  line('넌 뭐 나왔어?',490,682,46)
+  avatar(179,789,2,1,t,a>4)
+  raised(299,788,495,94,'#cde6db',false,ink)
+  const reply=a<2?'.'.repeat(1+Math.floor(a*3)%3):('나 '+partner+' 떴어!').slice(0,Math.floor((a-2)*6.5)+1)
+  line(reply,546,835,46,dark)
+  if(a>=2){
+   const y=round(1048+84*(1-ease(ramp(a,2,2.84))))
+   const who=shot('party',mx,y,715)('h')
+   if(a>3.12&&a<4.65)moving([732,1293],[who[0]+27,who[1]+47],ramp(a,3.12,4),a>=4)
+   if(a>=4){
+    corners(who,mint,8)
+    heart(who[0],who[1]-who[3]/2-18,5+round(Math.sin(a*Math.PI)),pink)
+    line('…너잖아 ㅋㅋ',mx,1396,68,pink)
+   }
+  }
+ }else if(b<47.85){
+  title('너랑 나도 잘 맞을까?','친구한테 보내 봐')
+  place(52,-4,.9,()=>pair(t,true))
+  button(168,1114,704,'프로필 링크에서 테스트',b>=42&&b<42.3)
+  line('@daeta._.m',mx,1277,39,mint,true)
+  const push=b>=46&&b<46.35?5:0
+  shot('follow',mx+push,1332+push,680)
+  moving(b<42?[871,1273]:[807,1181],b<42?[807,1181]:[713,1387],b<42?ramp(b,40.38,42):ramp(b,44.8,46),!!push||b>=42&&b<42.3)
+ }else hook(0)
+ // A short pixel wipe marks a change of scene, never an in-app interaction.
+ for(const cut of [9,22,32,40,47.73]){
+  const u=b-cut
+  if(Math.abs(u)>.28)continue
+  for(let i=0;i<30;i++){
+   const k=pin(1.28-Math.abs(u)*5-(i%4)*.08)
+   if(k>0)box(i%2?W*(1-k):0,323+i*40,W*k,40,[vio,'#584a9c','#42357c','#382e69'][i%4])
   }
  }
 }
-const samples=[0,1.72,3.34,4.91,6.26,7.44,8.9,10.52,11.93,13.88,15.24,15.99]
-const sheet=createCanvas(4*270,3*480),grid=sheet.getContext('2d')
-const frames=samples.map(x=>round(x*60))
+const frames=[0,49,149,210,266,323,385,431,491,566,627,682,748,778,854,956]
+const sheet=createCanvas(4*270,4*480),grid=sheet.getContext('2d')
 const render=process.argv.includes('--encode')
 let first
-for(let i=0;i<=F;i++){
- if(!render&&!frames.includes(i)&&i!==F)continue
- if(i%45===0)global.gc?.()
- screen(i===959 ? 0 : (i%F)/fps)
- if(i===0||i===959||i===F){
+for(let i=0;i<F;i++){
+ if(!render&&!frames.includes(i)&&i!==F-1)continue
+ if(i%36===0)global.gc?.()
+ screen(i===F-1?0:i/21)
+ if(i===0||i===F-1){
   const hash=createHash('sha256').update(canvas.data()).digest('hex')
   if(i===0)first=hash
   else assert.equal(hash,first)
  }
  const j=frames.indexOf(i)
  if(j>=0)grid.drawImage(canvas,(j%4)*270,Math.floor(j/4)*480,270,480)
- if(render&&i<F&&!process.stdout.write(canvas.data()))await once(process.stdout,'drain')
+ if(render&&!process.stdout.write(canvas.data()))await once(process.stdout,'drain')
 }
 writeFileSync('frames.png',sheet.toBuffer('image/png'))
-console.error('PASS frame 0 = frame 960',first)
+console.error('PASS first and last frame match')

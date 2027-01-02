@@ -22,15 +22,21 @@ jobs:
         run: |
           npm install --prefix . --no-save --ignore-scripts @napi-rs/canvas@1.2.1 galmuri@2.40.3 @ffmpeg-installer/linux-x64@4.1.0 @ffprobe-installer/linux-x64@5.2.0 playwright
           chmod +x node_modules/@ffmpeg-installer/linux-x64/ffmpeg node_modules/@ffprobe-installer/linux-x64/ffprobe
-      - name: Capture production at 390px and 3x
-        working-directory: reel
-        run: |
-          curl --retry 3 -fsSL https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png -o /tmp/astro.png
-          python -m pip install pillow
-          python -c "from PIL import Image; Image.open('/tmp/astro.png').convert('RGB').crop((145,32,305,192)).resize((640,640)).save('/tmp/face.jpg',quality=96)"
-          node avatar.mjs
-          node capture.mjs
-      - uses: actions/upload-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
+          github-token: ${{ github.token }}
+          run-id: 53244389215
           name: live-ui
           path: reel/evidence
+      - name: Check the edit and the private mix input
+        working-directory: reel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          node --expose-gc render.mjs
+          sha=$(base64 -w0 frames.png | jq -Rs '{content:.,encoding:"base64"}' | gh api -X POST /repos/90substitute/poketing/git/blobs --input - --jq .sha)
+          echo "SHEET $sha"
+          gh api /repos/90substitute/poketing/git/blobs/5bffaf0f8b944dcda01a0db3727df9ad9a1280f0 --jq .content | base64 -d > /tmp/reel-mix.aac
+          echo "0f2d532a548618ac52ff4415fcaa1e89dfca995cf695a84c09fd1dd1e19846ab  /tmp/reel-mix.aac" | sha256sum -c -
+          node_modules/@ffmpeg-installer/linux-x64/ffmpeg -hide_banner -i /tmp/reel-mix.aac -af ebur128=peak=true -f null - 2>&1 | tail -14
