@@ -21,7 +21,14 @@ const snap=async(name,target='article',buttons={})=>{
     const p=await b.boundingBox()
     anchors[k]=[p.x-a.x,p.y-a.y,p.width,p.height].map(v=>Math.round(v*3))
   }
-  await node.screenshot({path:root+name+'.png',timeout:8000})
+  const cdp=await page.context().newCDPSession(page)
+  const dpr=await page.evaluate(()=>devicePixelRatio)
+  const {data}=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,clip:{x:a.x,y:a.y,width:a.width,height:a.height,scale:3/dpr}})
+  await cdp.detach()
+  const buf=Buffer.from(data,'base64')
+  writeFileSync(root+name+'.png',buf)
+  console.log('PNG',name,dpr,buf.readUInt32BE(16),buf.readUInt32BE(20))
+  assert.equal(buf.readUInt32BE(16),Math.round(3*a.width))
   ui[name]=anchors
   console.log('UI',name,Math.round(a.width),Math.round(a.height),JSON.stringify(anchors))
 }
@@ -57,8 +64,7 @@ try{
  await page.goto(url)
  await btn('시작하기').waitFor()
  await ready()
- const session=await page.context().newCDPSession(page)
- const scale=async deviceScaleFactor=>session.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor,mobile:true})
+
  await tap('시작하기')
  await tap('남성')
  await tap('여성')
@@ -88,7 +94,7 @@ try{
  await page.getByLabel('키(cm)',{exact:true}).fill('175')
  await tap('분석하기')
  await btn('스토리 저장 (9:16)').waitFor({timeout:60000})
- await scale(3)
+
  await ready()
  console.log('RESULT',await el('.pk-name').innerText(),await page.locator('.companions li').allInnerTexts())
  const name=await el('h2').innerText()
