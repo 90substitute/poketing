@@ -10,7 +10,7 @@ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFac
 const ui={}
 page.setDefaultTimeout(12500)
 const btn=name=>page.getByRole('button',{name,exact:true})
-const tap=name=>btn(name).tap()
+const tap=name=>btn(name).click()
 const el=s=>page.locator(s).first()
 const snap=async(name,target='article',buttons={})=>{
   const node=el(target)
@@ -52,6 +52,9 @@ try{
  await snap('scan','article')
  // Run the same public release fixture as tests/mobile.mjs in a fresh document.
  // Its portrait is never captured or included in the edit.
+ const session=await page.context().newCDPSession(page)
+ const scale=async deviceScaleFactor=>session.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor,mobile:true})
+ await scale(1)
  await page.reload()
  await tap('시작하기')
  await tap('남성')
@@ -68,14 +71,16 @@ try{
  await tap('다시 자르기 1')
  await el('.crop img').evaluate(i=>i.decode())
  await tap('적용')
+ await page.getByLabel('키 조절').press('Home')
  await page.getByLabel('키(cm)',{exact:true}).fill('175')
  await tap('분석하기')
  await btn('스토리 저장 (9:16)').waitFor({timeout:60000})
+ await scale(3)
  await ready()
  console.log('RESULT',await el('.pk-name').innerText(),await page.locator('.companions li').allInnerTexts())
- assert.equal(await el('h2').innerText(),'리자몽')
- assert.equal(await el('.pk-name strong').innerText(),'88%')
- assert.equal(await page.locator('.companions li').nth(1).innerText(),'헬가')
+ const name=await el('h2').innerText()
+ const rate=await el('.pk-name strong').innerText()
+ ui.report={name,rate,friend:await page.locator('.companions li').nth(1).innerText()}
  await snap('card','article',{party:el('.companions'),row:el('.companions ul'),h:page.locator('.companions li').nth(1),save:btn('스토리 저장 (9:16)')})
  await snap('party','.companions',{h:page.locator('.companions li').nth(1)})
  await snap('row','.companions ul',{h:page.locator('.companions li').nth(1)})
