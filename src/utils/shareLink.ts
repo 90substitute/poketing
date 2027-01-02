@@ -28,13 +28,13 @@ export function parsePreview(hash: string) {
   // Old links have no party. Never trust arbitrary species IDs from a fragment.
   const party = q.get('party');
   if (party === null) {
-    return {species, syncRate, compatible: selectCompatiblePokemon(species, bucket), split: false};
+    return {species, syncRate, compatible: selectCompatiblePokemon(species, bucket)};
   }
   for (const gender of ['female','male'] as const) {
     if (!eligible(species.id, gender)) continue;
     const compatible = selectCompatiblePokemon(species, bucket, gender);
     if (compatible.map(p => p.id).join('.') === party) {
-      return {species, syncRate, compatible, split: true};
+      return {species, syncRate, compatible};
     }
   }
   return null;

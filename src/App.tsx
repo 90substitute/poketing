@@ -53,7 +53,7 @@ export function App() {
         <main>
           {preview ? <ResultView key={preview.species.id} card={preview} restart={()=>restart(true)}/> :
            result ? <ResultView card={{species:result.topMatch.species, syncRate:result.topMatch.syncRate,
-              compatible:result.compatiblePokemon, split:result.physique.gender!=='other'}} result={result} restart={()=>restart(true)}/> :
+              compatible:result.compatiblePokemon}} result={result} restart={()=>restart(true)}/> :
            input ? <AnalyzeView onBack={()=>restart(false)} onComplete={setResult}/> :
            <LandingView start={()=>restart(true)}/>}
         </main>

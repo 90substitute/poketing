@@ -105,11 +105,36 @@ async function follow(selector){
  assert.equal(await a.getAttribute('href'),'https://www.instagram.com/daeta._.m/');
  assert.equal(await a.getAttribute('target'),'_blank');
  assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
+ if(selector==='.creator'){
+   const dimensions=await a.evaluate(el=>[getComputedStyle(el).borderTopWidth,el.querySelector('img').naturalWidth,el.querySelector('img').clientWidth]);
+   assert.equal(dimensions[0],'0px');
+   assert(dimensions[1]>2000 && dimensions[2]>=88);
+   return;
+ }
  const raised=selector==='.promo'?a.locator('.raised'):a;
  const colors=await raised.evaluate(el=>{
    const s=getComputedStyle(el);return [s.borderTopColor,s.borderBottomColor];
  });
  assert.notEqual(...colors);
+}
+const blue='rgb(83, 155, 255)',pink='rgb(255, 92, 138)';
+async function cards(expected) {
+ const items=page.locator('.companions li');
+ assert.deepEqual(await items.evaluateAll(l=>l.map(el=>getComputedStyle(el).borderTopColor)),expected);
+ assert.equal(await page.locator('.companions h3').innerText(),'잘 맞는 포켓몬');
+}
+async function pngEdges(story,expected) {
+ const colors=await page.locator('dialog img').evaluate((img,story)=>{
+   const c=document.createElement('canvas');
+   c.width=img.naturalWidth;c.height=img.naturalHeight;
+   const ctx=c.getContext('2d');
+   ctx.drawImage(img,0,0);
+   return [0,1,2,3,4].map(i=>{
+     const sample=ctx.getImageData((17+i*66)*3,(360+(story?111:0))*3,1,1).data;
+     return 'rgb('+Array.from(sample.slice(0,3)).join(', ')+')';
+   });
+ },story);
+ assert.deepEqual(colors,expected);
 }
 const requests=[];
 page.on('request',r=>{if(!['GET','HEAD','OPTIONS'].includes(r.method()))requests.push(r.method())});
@@ -119,7 +144,7 @@ try{
  await page.evaluate(()=>document.fonts.ready);
  await page.locator('.creator img').evaluate(img=>img.decode());
  assert.equal(await page.locator('.brand').innerText(),'POKETING');
- assert.equal(await page.locator('.system > :last-child').getAttribute('class'),'raised creator');
+ assert.equal(await page.locator('.system > :last-child').getAttribute('class'),'creator');
  await follow('.creator');
  await follow('.follow');
  assert.equal(await page.locator('.follow').innerText(),'대타몽 팔로우');
@@ -127,6 +152,12 @@ try{
  await check('landing');
  await click('시작하기');
  assert(await button('분석하기').isDisabled());
+ assert.equal(await page.locator('select').count(),0);
+ assert.equal(await page.locator('.gender-pair button').count(),2);
+ await click('남성');
+ assert.equal(await button('남성').getAttribute('aria-pressed'),'true');
+ await click('여성');
+ assert.equal(await button('남성').getAttribute('aria-pressed'),'false');
  for(const l of 'ENTJISFP')await click(l);
  assert.deepEqual(await page.locator('.axes button[aria-pressed=true]').allTextContents(),['I','S','F','P']);
  await check('input');
@@ -159,7 +190,11 @@ try{
  await follow('.promo');
  assert.equal(await page.locator('.promo img').count(),0);
  assert.equal(await page.locator('.promo > span').first().innerText(),'재밌으셨다면 제작자 인스타 팔로우 부탁드립니다.');
- assert.equal(await page.locator('.companions h3 small').innerText(),'이성 3 · 동성 2');
+ await cards([blue,blue,blue,pink,pink]);
+ const widths=await page.locator('.commands button').evaluateAll(l=>l.map(el=>el.getBoundingClientRect().width));
+ assert.equal(widths.length,4);
+ assert.equal(new Set(widths).size,1);
+ console.log('PASS command widths',widths);
  const party=await page.locator('.companions span').allTextContents();
  assert.equal(new Set(party).size,5);
  const tag=await page.locator('.dex-entry').innerText();
@@ -180,7 +215,8 @@ try{
    const {cards,printed}=await page.evaluate(()=>({cards:window.cards,printed:window.printed}));
    assert.equal(cards.length,6);
    assert(cards.every(([w,s,q])=>w>=384 && s && q==='high'));
-   assert(printed.includes('이성 3 · 동성 2'));
+   assert(!printed.some(s=>s.includes('이성 3')));
+   await pngEdges(mode==='story',[blue,blue,blue,pink,pink]);
    assert(printed.includes('MADE BY @daeta._.m'));
    for(const p of party)assert(printed.includes(p));
    assert(printed.join('').replaceAll(' ','').includes(tag.replaceAll(' ','')));
@@ -233,9 +269,28 @@ try{
  assert.deepEqual(await page.locator('.companions span').allTextContents(),party);
  assert.equal(await page.locator('.dex-entry').innerText(),tag);
  await artwork('.companions img');
+ await cards([blue,blue,blue,pink,pink]);
  await check('preview');
  await click('나도 해보기');
  await button('분석하기').waitFor();
+ await click('남성');
+ for(const l of 'ENTJ')await click(l);
+ await page.locator('input[type=file]').setInputFiles([face]);
+ await page.locator('.crop img').evaluate(img=>img.decode());
+ await click('적용');
+ await page.locator('dialog').waitFor({state:'detached'});
+ await click('분석하기');
+ await button('피드 저장 (4:5)').waitFor({timeout:60000});
+ await artwork('.companions img');
+ await cards([pink,pink,pink,blue,blue]);
+ await check('male');
+ for (const [label,story] of [['피드 저장 (4:5)',false],['스토리 저장 (9:16)',true]]){
+   await click(label);
+   await page.locator('dialog img').evaluate(img=>img.decode());
+   await pngEdges(story,[pink,pink,pink,blue,blue]);
+   await page.locator('dialog header button').click();
+ }
+ console.log('PASS both border orders on both formats');
  await page.goto(url+'?debug=1');
  await page.locator('#developer-debug-panel').waitFor();
  assert.deepEqual(requests,[]);

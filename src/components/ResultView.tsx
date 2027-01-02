@@ -1,4 +1,4 @@
-import { splitLabel } from '../data/audience';
+import { audienceById, cardBorder } from '../data/audience';
 import { useState } from 'react';
 import type { MatchAnalysisResult, PokemonSpecies } from '../types/poketing';
 import { resultPng, type CardFormat } from '../utils/shareCard';
@@ -18,7 +18,7 @@ function shareablePng(src:string, name:string) {
 }
 
 interface Props {
-  card: {species:PokemonSpecies; syncRate:number; split:boolean; compatible:PokemonSpecies[]};
+  card: {species:PokemonSpecies; syncRate:number; compatible:PokemonSpecies[]};
   result?: MatchAnalysisResult;
   restart:()=>void;
 }
@@ -84,8 +84,9 @@ export function ResultView({card, result, restart}:Props) {
         <p className="dex-entry">{species.tagline}</p>
       </div>
       <div className="companions">
-        <h3>잘 맞는 포켓몬{card.split && <small>{splitLabel}</small>}</h3>
-        <ul>{compatible.map(p=><li key={p.id}>
+        <h3>잘 맞는 포켓몬</h3>
+        <ul>{compatible.map(p=><li key={p.id} style={{borderColor:cardBorder(p.id)}}
+          aria-label={p.koName+' '+({male:'남성',female:'여성',shared:'공통'}[audienceById[p.id]])}>
           <Artwork species={p} size={56}/><span>{p.koName}</span>
         </li>)}</ul>
       </div>

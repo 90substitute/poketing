@@ -310,4 +310,8 @@ export function eligible(id: number, gender: Gender) {
   return gender === 'other' || group === 'shared' || group === gender;
 }
 
-export const splitLabel = '이성 3 · 동성 2';
+export const groupColors = { male: '#539BFF', female: '#FF5C8A', shared: '#696184' } as const;
+
+export function cardBorder(id: number) {
+  return groupColors[audienceById[id]];
+}

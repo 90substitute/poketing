@@ -15,8 +15,8 @@ export function Arrow() {
 }
 
 export function CreatorHeaderLogo() {
-  return <a {...link} className="raised creator" aria-label={CREATOR.name+' 인스타그램 @'+CREATOR.instagramHandle}>
-    <img src={CREATOR.logoPath} alt={CREATOR.name} width="28" height="28" />
+  return <a {...link} className="creator" aria-label={CREATOR.name+' 인스타그램 @'+CREATOR.instagramHandle}>
+    <img src={CREATOR.logoPath} alt={CREATOR.name} width="92" height="36" />
   </a>;
 }
 

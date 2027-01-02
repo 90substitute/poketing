@@ -25,7 +25,7 @@ try {
   assert.deepEqual(mbtiToVibeAxes('ENTJ'),{vibeTemp:1.4,vibeEnergy:0.2});
   assert.deepEqual(mbtiToVibeAxes('ISFP'),{vibeTemp:-1.4,vibeEnergy:-0.2});
   assert.deepEqual(mbtiToVibeAxes('ENTJ','spec'),{vibeTemp:1.4,vibeEnergy:0.4});
-  const {audienceById,eligible}=await vite.ssrLoadModule('/src/data/audience.ts');
+  const {audienceById,eligible,cardBorder,groupColors}=await vite.ssrLoadModule('/src/data/audience.ts');
   assert.deepEqual(Object.keys(audienceById),Object.keys(ROSTER.species));
   assert.equal(eligible(612,'female'),false);
   assert.equal(eligible(612,'male'),true);
@@ -63,8 +63,9 @@ try {
         assert.deepEqual(party.map(p=>audienceById[p.id]),[group,group,group,gender,gender]);
         const url=link+'&party='+party.map(p=>p.id).join('.');
         const preview=parsePreview(url);
-        assert.equal(preview.split,true);
         assert.deepEqual(preview.compatible,party);
+        assert.deepEqual(preview.compatible.map(p=>cardBorder(p.id)),
+          [group,group,group,gender,gender].map(key=>groupColors[key]));
         assert.equal(parsePreview(url+'.9999'),null);
         split++;
       }
