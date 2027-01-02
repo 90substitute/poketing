@@ -34,8 +34,8 @@
   const follow=document.querySelector('#follow')
   function update(){
     const t=video.currentTime
-    const end=t>=16 && t<19.02
-    test.hidden=!(t<3.52 || end)
+    const end=t>=14.58 && t<17.33
+    test.hidden=!(t<3.21 || end)
     test.classList.toggle('end',end)
     follow.hidden=!end
   }
