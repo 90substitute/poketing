@@ -39,8 +39,8 @@
     test.classList.toggle('end',end)
     follow.hidden=!end
   }
-  // No on-screen controls: a tap turns the sound on and resumes playback if the browser blocked autoplay.
-  video.onclick=()=>{video.muted=false;if(video.paused)video.play().catch(update)}
+  // No on-screen controls: tap toggles sound (and starts playback with sound if autoplay was blocked).
+  video.onclick=()=>{if(video.paused){video.muted=false;video.play().catch(update)}else{video.muted=!video.muted}}
   for(const e of ['timeupdate','play','pause','seeked'])video.addEventListener(e,update)
   if('requestVideoFrameCallback' in video){
     video.requestVideoFrameCallback(function tick(){update();video.requestVideoFrameCallback(tick)})
