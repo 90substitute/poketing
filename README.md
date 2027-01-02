@@ -21,3 +21,9 @@ Node 24에서 npm ci 후 npm run dev로 실행합니다. npm run build, npm run 
 리뷰 워크플로는 공개 테스트 사진과 Chromium으로 사진 크롭, 결과, 공유 링크, PNG 저장을 검증합니다. main 푸시 시 GitHub Pages가 배포됩니다. 새로고침 라우팅은 URL 해시를 사용합니다.
 
 Pokémon 및 캐릭터 권리는 원저작권자에게 있습니다.
+
+## 이미지 배치와 공유
+
+공식 일러스트의 불투명도와 LCD 배경 대비로 시각적 중심을 계산합니다. UI와 두 PNG 모두 같은 좌표를 사용하며 원본 파일은 변경하지 않습니다. 로스터나 원본 그림을 변경할 때는 npm install --no-save pngjs@7 후 node scripts/measureArtwork.mjs로 좌표를 갱신합니다.
+
+이미지 공유는 기기의 공유 메뉴를 사용합니다. 파일 공유를 제공하지 않는 브라우저에서는 같은 버튼으로 이미지를 저장합니다.

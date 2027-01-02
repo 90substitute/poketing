@@ -1,8 +1,12 @@
+import { artworkFit } from '../utils/artworkFit';
 import {useEffect,useRef,type ReactNode} from 'react';
 import type {PokemonSpecies} from '../types/poketing';
-export function Artwork({species,size=192}:{species:PokemonSpecies;size?:number}) {
-  return <img src={species.artworkUrl} alt={species.koName} width={size} height={size}
-    className="pk-artwork" draggable={false}/>;
+export function Artwork({species,size=192,thumbnail=false}:{species:PokemonSpecies;size?:number;thumbnail?:boolean}) {
+  const {left,top,scale}=artworkFit(species.id,thumbnail);
+  return <div className="pk-art-slot" style={thumbnail ? undefined : {width:size}}>
+    <img src={species.artworkUrl} alt={species.koName} draggable={false}
+      style={{left:left*100+'%', top:top*100+'%', width:scale*100+'%', height:scale*100+'%'}}/>
+  </div>;
 }
 
 export function Meter({value}: {value: number}) {
