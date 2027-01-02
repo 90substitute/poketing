@@ -183,8 +183,8 @@ function hook(b){
  button(168,1260,704,'프로필 링크에서 테스트',press)
  line('@daeta._.m',mx,1422,40,mint,true)
  const a=ease(ramp(b,0,2))
- const at=[819+(who[0]-819)*a,1207+(who[1]+49-1207)*a]
- moving(at,[794,1336],ramp(b,4.25,6.65),press||(b>=2&&b<2.26))
+ const at=[581+(who[0]+38-581)*a,823+(who[1]+82-823)*a]
+ moving(at,[823,1335],ramp(b,4.25,6.65),press||(b>=2&&b<2.26))
 }
 function screen(b){
  const t=b*.35
@@ -199,7 +199,7 @@ function screen(b){
   const apply=shot('crop',mx,477,625)('apply',.73,.53)
   moving([720,981],apply,ramp(b,11.65,13),b>=13&&b<13.42)
  }else if(b<22){
-  line(b<20?'MBTI만 고르면?':'과연 내 닮은꼴은?',mx,386,60)
+  line(b<20?'MBTI까지 고르면?':'과연 내 닮은꼴은?',mx,386,60)
   const i=pin(Math.floor(b-14),0,4)
   const id=b<20?'form'+i:'scan'
   const get=shot(id,mx,461,644)
@@ -213,10 +213,10 @@ function screen(b){
   const y=round(448+46*(1-ease(ramp(b,22,22.62))))
   line(b<25?'나는 '+name+' '+rate:'근데 여기 잠깐.',mx,379,57,b<25?ink:pink)
   c.save();c.beginPath();c.rect(82,432,890,1060);c.clip()
-  const get=shot('card',mx,y-461*scale,ww)
+  const get=shot('card',mx,y-483*scale,ww)
   c.restore()
   if(b>24.55){
-   const at=get('party',.72,.77),save=get('save',.82,.57)
+   const at=get('party',.82,.96),save=get('save',.82,.57)
    if(b>=26&&b<27.68)corners(get('party'),mint,10)
    moving(b<26?[810,1400]:at,b<26?at:save,b<26?ramp(b,24.55,26):ramp(b,27.1,28),b>=28&&b<28.3)
   }
@@ -245,7 +245,7 @@ function screen(b){
     line('…너잖아 ㅋㅋ',mx,1396,68,pink)
    }
   }
- }else if(b<47.85){
+ }else if(b<47.73){
   title('너랑 나도 잘 맞을까?','친구한테 보내 봐')
   place(52,-4,.9,()=>pair(t,true))
   button(168,1114,704,'프로필 링크에서 테스트',b>=42&&b<42.3)
