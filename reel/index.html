@@ -11,35 +11,25 @@
     body {margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#101016;color:#f1eff7}
     main {position:relative;width:min(100vw,56.25vh);width:min(100vw,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))*9/16));aspect-ratio:9/16;isolation:isolate}
     video {display:block;width:100%;height:100%;object-fit:contain}
-    a,button {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    a {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    video {cursor:pointer}
     .hot {position:absolute;left:15%;width:66%;height:max(44px,6.2%);transform:translateY(-50%)}
     #open {top:68.33%}
     #open.end {top:60.73%}
     #follow {top:71.5%;height:10%}
     .hot:active {outline:2px solid #7ce0b8}
-    nav {position:absolute;left:6%;right:6%;bottom:4%;display:flex;gap:6px}
-    nav>* {display:grid;place-items:center;flex:1;min-height:44px;padding:6px 2px;background:#24212f;color:#f1eff7;font:bold clamp(11px,1.7vh,15px) system-ui,sans-serif;cursor:pointer;border:2px solid;border-color:#736b92 #090812 #090812 #736b92;border-radius:0;text-decoration:none}
-    nav a {background:#4c3f91;border-color:#9585dc #090812 #090812 #9585dc}
-    nav>*:active {transform:translate(1px,1px);border-color:#090812 #736b92 #736b92 #090812}
     :focus-visible {outline:3px solid #7ce0b8;outline-offset:1px}
-    @media(max-height:540px){nav>*{min-height:28px} .hot{height:6%}}
+    @media(max-height:540px){.hot{height:6%}}
   </style>
 </head>
 <body>
 <main aria-label="포켓팅 릴스">
-  <video src="./Poketing-Reel.mp4" poster="./first.png" playsinline loop muted preload="auto" aria-label="포켓팅 사용 영상. 사진과 MBTI로 닮은 포켓몬을 찾고 친구와 상성을 비교하는 이야기"></video>
+  <video src="./Poketing-Reel.mp4" poster="./first.png" playsinline loop muted autoplay preload="auto" aria-label="포켓팅 사용 영상. 누르면 소리가 켜집니다. 사진과 MBTI로 닮은 포켓몬을 찾고 친구와 상성을 비교하는 이야기"></video>
   <a id="open" class="hot" href="../" aria-label="포켓팅 테스트 열기"></a>
   <a id="follow" class="hot" href="https://www.instagram.com/daeta._.m/" target="_blank" rel="noopener noreferrer" aria-label="대타몽 인스타그램 열기" hidden></a>
-  <nav aria-label="재생과 이동">
-    <button id="play" type="button">재생</button>
-    <button id="sound" type="button">소리 켜기</button>
-    <a href="../">테스트 시작</a>
-  </nav>
 </main>
 <script>
   const video=document.querySelector('video')
-  const play=document.querySelector('#play')
-  const sound=document.querySelector('#sound')
   const test=document.querySelector('#open')
   const follow=document.querySelector('#follow')
   function update(){
@@ -48,19 +38,14 @@
     test.hidden=!(t<3.08 || end)
     test.classList.toggle('end',end)
     follow.hidden=!end
-    play.textContent=video.paused?'재생':'일시 정지'
-    sound.textContent=video.muted?'소리 켜기':'소리 끄기'
   }
-  const start=()=>video.play().catch(update)
-  function toggle(){if(video.paused)start();else video.pause()}
-  play.onclick=toggle
-  video.onclick=toggle
-  sound.onclick=()=>{video.muted=!video.muted;if(!video.muted&&video.paused)start()}
-  for(const e of ['timeupdate','play','pause','seeked','volumechange'])video.addEventListener(e,update)
+  // No on-screen controls: a tap turns the sound on and resumes playback if the browser blocked autoplay.
+  video.onclick=()=>{video.muted=false;if(video.paused)video.play().catch(update)}
+  for(const e of ['timeupdate','play','pause','seeked'])video.addEventListener(e,update)
   if('requestVideoFrameCallback' in video){
     video.requestVideoFrameCallback(function tick(){update();video.requestVideoFrameCallback(tick)})
   }
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)start()
+  video.play().catch(update)
 </script>
 </body>
 </html>
