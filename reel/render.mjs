@@ -196,21 +196,30 @@ function screen(b){
  const t=b*.35
  background(t)
  if(b<8.5)hook(b)
- else if(b<14){
-  line(b<11.2?'셀카 한 장 올리고':'얼굴을 맞추고',mx,394,62)
-  const y=round(477+26*(1-ease(ramp(b,8.5,9.35))))
+ else if(b<11.4){
+  line('얼굴을 맞추고',mx,394,62)
+  const y=round(477+24*(1-ease(ramp(b,8.5,9.2))))
   const apply=shot('crop',mx,y,625)('apply',.73,.53)
-  if(b>=9.7&&b<11.2)corners([mx,y+375,561,561],mint,6)
-  if(b>=11.1)moving([720,981],apply,ramp(b,11.3,13),b>=13&&b<13.45)
+  if(b>=8.9&&b<9.9)corners([mx,y+375,561,561],mint,6)
+  if(b>=9.2)moving([720,981],apply,ramp(b,9.3,10.2),b>=10.2&&b<10.65)
  }else if(b<22){
-  line(b<20?'MBTI까지 고르면?':'과연 내 닮은꼴은?',mx,386,60)
-  const i=pin(Math.floor(b-14),0,4)
-  const id=b<20?'form'+i:'scan'
+  const heading=b<15.8?'성별·키·체형 고르고':b<20.4?'MBTI까지 고르면?':'과연 내 닮은꼴은?'
+  line(heading,mx,386,b<15.8?58:60)
+  const id=b<12.2?'form_a':b<13.3?'form_b':b<13.65?'form_c1':b<14.95?'form_c2'
+   :b<16.25?'form_d':b<17.1?'form_e':b<17.95?'form_f':b<18.8?'form_g':b<20.4?'form_h':'scan'
   const get=shot(id,mx,461,644)
-  if(b<20){
-   const stops=[[737,1031],...Array.from('ISFP',k=>get(k,.51,.65)),get('go',.69,.5)]
-   const next=i+1,time=next<5?14+next:20
-   moving(stops[i],stops[next],ramp(b,time-(next<5?.7:1.42),time),i>0&&b-14-i<.29)
+  if(b<20.4){
+   const fem=get('female',.55,.55),sl0=get('slider',.34,.52),sl1=get('slider',.29,.52),slim=get('slim',.55,.55)
+   const I=get('I',.51,.65),S=get('S',.51,.65),F=get('F',.51,.65),P=get('P',.51,.65),go=get('go',.69,.5)
+   if(b<12.6)moving([730,1020],fem,ramp(b,11.45,12.15),b>=12.2&&b<12.5)
+   else if(b<13.0)moving(fem,sl0,ramp(b,12.6,13.0),false)
+   else if(b<14.2)moving(sl0,sl1,ramp(b,13.0,13.9),b<14.0)
+   else if(b<15.8)moving(sl1,slim,ramp(b,14.2,14.9),b>=14.95&&b<15.3)
+   else if(b<16.65)moving(slim,I,ramp(b,15.8,16.2),b>=16.25&&b<16.5)
+   else if(b<17.5)moving(I,S,ramp(b,16.65,17.05),b>=17.1&&b<17.35)
+   else if(b<18.35)moving(S,F,ramp(b,17.5,17.9),b>=17.95&&b<18.2)
+   else if(b<19.2)moving(F,P,ramp(b,18.35,18.75),b>=18.8&&b<19.05)
+   else moving(P,go,ramp(b,19.2,19.95),b>=20.0&&b<20.32)
   }
  }else if(b<28.5){
   const scale=ease(ramp(b,24.84,26.08)),ww=546+238*scale
@@ -268,7 +277,7 @@ function screen(b){
   }
  }
 }
-const frames=[0,36,75,160,225,296,360,420,535,595,675,735,810,845,930,1040]
+const frames=[0,36,160,235,280,312,345,425,535,595,675,735,810,845,930,1040]
 const sheet=createCanvas(4*270,4*480),grid=sheet.getContext('2d')
 const render=process.argv.includes('--encode')
 let first
