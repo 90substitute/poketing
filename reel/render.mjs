@@ -9,10 +9,12 @@ const data=JSON.parse(readFileSync('evidence/positions.json','utf8'))
 const {name,rate,friend:partner}=data.report
 const grabs={}
 for(const k of Object.keys(data))if(k!=='report')grabs[k]=await loadImage('evidence/'+k+'.png')
+const roulette=['landing_25','landing_133','landing_39','landing_37','landing']
+for(const k of roulette)if(!grabs[k]){grabs[k]=await loadImage('evidence/'+k+'.png');data[k]=data.landing}
 assert(grabs.card.width>=1098)
 assert(grabs.brand.width>=1098)
 
-const W=1080,H=1920,fps=60,F=1134,framesPerBeat=F/48,canvas=createCanvas(W,H),c=canvas.getContext('2d')
+const W=1080,H=1920,fps=60,F=1092,framesPerBeat=F/48,canvas=createCanvas(W,H),c=canvas.getContext('2d')
 const ink='#F1EFF7',dim='#b2aaca',dark='#121118',panel='#1D1B26',key='#332f47',hi='#696184',lo='#080712',vio='#4C3F91',pink='#FF5C8A',mint='#7CE0B8',lav='#b6a1ff'
 const pin=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),round=Math.round,tau=2*Math.PI
 const ease=x=>1-Math.pow(1-pin(x),4)
@@ -169,35 +171,37 @@ function corners([x,y,w,h],clr,m=6){
 }
 function hook(b){
  const t=b*.35
- title('내 포켓몬 상성표에','왜 네가 나와?')
- const bump=1+.055*Math.sin(pin((b-2)*1.4)*Math.PI)
- const z=.84*bump
- place(mx-520*z,787-926*z,z,()=>pair(t,false))
- const who=shot('row',mx,1022,708)('h')
- if(b>=2){
-  const p=pin((b-2)*4)
-  if(p>0)corners(who,mint,6)
-  if(b>=2.25)heart(who[0],who[1]-who[3]/2-16,4+round(Math.sin(b*Math.PI)),pink)
+ line('사진으로 찾는 포켓몬',mx,382,60,ink,true,764)
+ line('내 닮은꼴은??',mx,484,84,pink,true,760)
+ const idx=b<1.1?0:b<2.2?1:b<3.3?2:b<4.4?3:4
+ const pick=roulette[idx]
+ const stepStart=[0,1.1,2.2,3.3,4.4][idx]
+ const pop=idx>0&&b-stepStart<.22?1+.022*Math.sin((b-stepStart)/.22*Math.PI):1
+ const w=round(716*pop),y=round(556-(w-716)*.64)
+ const get=shot(pick,mx,y,w)
+ const btnBox=get('start',.5,.5)
+ const target=get('start',.75,.58)
+ // Retro ??% badge in upper-right pocket of LCD so frame 0 reads as a lookalike test at a glance.
+ raised(708,668,114,54,vio,false,lav,4)
+ line('??%',765,695,30,ink,true,100)
+ if(b>=2&&b<4.8){
+  for(const [sx,sy] of [[248,690],[808,746],[232,960]])star(sx,sy,4+(round(t*4)%3),mint)
  }
- const press=b>=7&&b<7.36
- button(168,1260,704,'프로필 링크에서 테스트',press)
- line('@daeta._.m',mx,1422,40,mint,true)
- const a=ease(ramp(b,0,2))
- const at=[581+(who[0]+38-581)*a,823+(who[1]+82-823)*a]
- moving(at,[823,1335],ramp(b,4.25,6.65),press||(b>=2&&b<2.26))
+ const press=b>=7&&b<7.45
+ if(b>=6.75)corners(btnBox,mint,8)
+ line('@daeta._.m',mx,1528,38,mint,true)
+ if(b>4.4)moving([850,1450],target,ramp(b,4.6,6.85),press)
 }
 function screen(b){
  const t=b*.35
  background(t)
- if(b<9)hook(b)
- else if(b<11.5){
-  line('셀카 한 장으로',mx,401,63)
-  const target=shot('landing',mx,491,742)('start',.76,.61)
-  moving([865,1392],target,ramp(b,9,10),b>=10&&b<10.4)
- }else if(b<14){
-  line('얼굴을 맞추고',mx,394,62)
-  const apply=shot('crop',mx,477,625)('apply',.73,.53)
-  moving([720,981],apply,ramp(b,11.65,13),b>=13&&b<13.42)
+ if(b<8.5)hook(b)
+ else if(b<14){
+  line(b<11.2?'셀카 한 장 올리고':'얼굴을 맞추고',mx,394,62)
+  const y=round(477+26*(1-ease(ramp(b,8.5,9.35))))
+  const apply=shot('crop',mx,y,625)('apply',.73,.53)
+  if(b>=9.7&&b<11.2)corners([mx,y+375,561,561],mint,6)
+  if(b>=11.1)moving([720,981],apply,ramp(b,11.3,13),b>=13&&b<13.45)
  }else if(b<22){
   line(b<20?'MBTI까지 고르면?':'과연 내 닮은꼴은?',mx,386,60)
   const i=pin(Math.floor(b-14),0,4)
@@ -255,7 +259,7 @@ function screen(b){
   moving(b<42?[871,1273]:[807,1181],b<42?[807,1181]:[713,1387],b<42?ramp(b,40.38,42):ramp(b,44.8,46),!!push||b>=42&&b<42.3)
  }else hook(0)
  // A short pixel wipe marks a change of scene, never an in-app interaction.
- for(const cut of [9,22,32,40,47.73]){
+ for(const cut of [8.5,22,32,40,47.73]){
   const u=b-cut
   if(Math.abs(u)>.28)continue
   for(let i=0;i<30;i++){
@@ -264,7 +268,7 @@ function screen(b){
   }
  }
 }
-const frames=[0,55,168,236,299,363,433,485,552,637,705,767,842,875,961,1076]
+const frames=[0,36,75,160,225,296,360,420,535,595,675,735,810,845,930,1040]
 const sheet=createCanvas(4*270,4*480),grid=sheet.getContext('2d')
 const render=process.argv.includes('--encode')
 let first
