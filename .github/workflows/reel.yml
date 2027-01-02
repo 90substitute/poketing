@@ -1,0 +1,32 @@
+name: Render Poketing Instagram reel
+on:
+  push:
+    branches: [media/poketing-reel]
+    paths: ['reel/**','.github/workflows/reel.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53240545987
+          name: mobile-evidence
+          path: reel/evidence
+      - name: Prepare brand type and encoder
+        working-directory: reel
+        run: |
+          npm install --prefix . --no-save --ignore-scripts @napi-rs/canvas galmuri @ffmpeg-installer/linux-x64
+          find node_modules/galmuri -iname "*11*" | head -25
+          file evidence/result.png
+          node -e "const {createCanvas}=require('@napi-rs/canvas');console.log(createCanvas(10,10).width)"
+          chmod +x node_modules/@ffmpeg-installer/linux-x64/ffmpeg
+          node_modules/@ffmpeg-installer/linux-x64/ffmpeg -version | head -1
