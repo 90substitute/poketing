@@ -1,3 +1,4 @@
+import { artworkFit } from './artworkFit';
 import { cardBorder } from '../data/audience';
 import { CREATOR } from '../config/creator';
 import type { MatchAnalysisResult, PokemonSpecies } from '../types/poketing';
@@ -66,9 +67,8 @@ export async function resultPng(result: MatchAnalysisResult, format: CardFormat)
     const item=images[index];
     if(item.status==='fulfilled') {
       const img=item.value;
-      const scale=side/Math.max(img.naturalWidth,img.naturalHeight);
-      const w=img.naturalWidth*scale, h=img.naturalHeight*scale;
-      c.drawImage(img,x+(side-w)/2,y+(side-h)/2,w,h);
+      const {left,top,scale}=artworkFit(party[index].id,index>0);
+      c.drawImage(img,x+side*left,y+side*top,side*scale,side*scale);
     } else {
       text('No.'+party[index].id,x+side/2,y+side/2+4,index?9:16,hi,side,'center');
     }

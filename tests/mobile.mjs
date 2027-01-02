@@ -1,6 +1,9 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+const poses=JSON.parse(readFileSync('src/data/artworkFit.generated.json','utf8'));
+const species=JSON.parse(readFileSync('src/data/roster.generated.json','utf8')).species;
+assert.deepEqual(Object.keys(poses),Object.keys(species));
 const browser=await chromium.launch({channel:'chrome'});
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
 page.setDefaultTimeout(12000);
@@ -81,7 +84,15 @@ async function artwork(selector){
    assert(data[0].includes('/official-artwork/'));
    assert(data[1]>=384);
    assert.equal(data[2],'auto');
-   console.log('PASS artwork', selector,data[1]);
+   const id=data[0].split('/').pop().split('.')[0];
+   const [cx,cy]=poses[id];
+   const distance=await img.evaluate((el,[cx,cy])=>{
+     const b=el.getBoundingClientRect();
+     const area=(el.closest('.pk-lcd') || el.parentElement).getBoundingClientRect();
+     return Math.hypot(b.x+cx*b.width-area.x-area.width/2,b.y+cy*b.height-area.y-area.height/2);
+   },[cx,cy]);
+   assert(distance<0.1,'artwork '+id+' off center by '+distance+'px');
+   console.log('PASS artwork',selector,id,data[1],distance.toFixed(3));
  }
 }
 await page.addInitScript(()=>{
@@ -90,7 +101,7 @@ await page.addInitScript(()=>{
   const print=prototype.fillText;
   window.cards=[];
   prototype.drawImage=function(source,...args){
-    if(this.canvas.width===1080)window.cards.push([source.naturalWidth,this.imageSmoothingEnabled,this.imageSmoothingQuality]);
+    if(this.canvas.width===1080)window.cards.push([source.naturalWidth,this.imageSmoothingEnabled,this.imageSmoothingQuality,...args]);
     return original.call(this,source,...args);
   };
   window.printed=[];
@@ -108,7 +119,9 @@ async function follow(selector){
  if(selector==='.creator'){
    const dimensions=await a.evaluate(el=>[getComputedStyle(el).borderTopWidth,el.querySelector('img').naturalWidth,el.querySelector('img').clientWidth]);
    assert.equal(dimensions[0],'0px');
-   assert(dimensions[1]>2000 && dimensions[2]>=88);
+   assert(dimensions[1]>2000);
+   assert.equal(dimensions[2],46);
+   assert((await a.boundingBox()).height>=44);
    return;
  }
  const raised=selector==='.promo'?a.locator('.raised'):a;
@@ -204,6 +217,9 @@ try{
  assert(await page.locator('.promo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
  for(const [mode,name,height] of [['story','스토리 저장 (9:16)',1920],['feed','피드 저장 (4:5)',1350]]){
    await page.evaluate(()=>{window.cards=[];window.printed=[]});
+   if(mode==='story')await page.evaluate(()=>{
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+   });
    if(mode==='feed')await page.evaluate(()=>{
      Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='image/png'});
      Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.shared=files[0].name}});
@@ -215,6 +231,14 @@ try{
    const {cards,printed}=await page.evaluate(()=>({cards:window.cards,printed:window.printed}));
    assert.equal(cards.length,6);
    assert(cards.every(([w,s,q])=>w>=384 && s && q==='high'));
+   const ids=await page.locator('.pk-lcd img,.companions img').evaluateAll(images=>images.map(el=>el.src.split('/').pop().split('.')[0]));
+   cards.forEach(([,,,x,y,w,h],i)=>{
+     const [cx,cy]=poses[ids[i]];
+     const extra=mode==='story'?32:0;
+     const dx=x+w*cx-(i?47+66*(i-1):180);
+     const dy=y+h*cy-(i?373:111+extra/2);
+     assert(Math.hypot(dx,dy)<0.01,'PNG artwork '+ids[i]+' off center');
+   });
    assert(!printed.some(s=>s.includes('이성 3')));
    await pngEdges(mode==='story',[blue,blue,blue,pink,pink]);
    assert(printed.includes('MADE BY @daeta._.m'));
@@ -226,16 +250,21 @@ try{
      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
      return [0,1700].every(y=>ctx.getImageData(0,y,1080,220).data.every((v,i)=>i%4===3||v<=66));
    }));
-   const ig=page.locator('dialog .open-instagram');
-   assert.equal(await ig.getAttribute('href'),'https://www.instagram.com/');
-   assert.equal(await ig.getAttribute('rel'),'noopener noreferrer');
-   assert.equal(await ig.getAttribute('target'),'_blank');
-   assert.equal(await page.locator('dialog [download]').count(),0);
-   assert(await page.locator('dialog').getByText('이미지를 길게 눌러 저장').isVisible());
+   const panel=page.locator('dialog section');
+   assert.deepEqual(await panel.locator('button').allTextContents(),['이미지 공유']);
+   assert.equal(await panel.locator('a,small').count(),0);
    if(mode==='feed'){
      await click('이미지 공유');
      assert.match(await page.evaluate(()=>window.shared),/_feed\.png$/);
+     await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async()=>{throw new DOMException('Cancel','AbortError')}}));
+     await click('이미지 공유');
+     assert.equal(await panel.locator('small').count(),0);
+   }else{
+     const [saved]=await Promise.all([page.waitForEvent('download'),click('이미지 공유')]);
+     assert.match(saved.suggestedFilename(),/_story\.png$/);
+     assert.equal(await saved.failure(),null);
    }
+   console.log('PASS optical center and single share control',mode);
    await check(mode);
    await page.locator('dialog header button').click();
  }

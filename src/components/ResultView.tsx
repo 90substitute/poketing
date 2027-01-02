@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { MatchAnalysisResult, PokemonSpecies } from '../types/poketing';
 import { resultPng, type CardFormat } from '../utils/shareCard';
 import { shareUrl } from '../utils/shareLink';
-import { CreatorPromoBar, Instagram, Arrow } from './CreatorPromoBar';
+import { CreatorPromoBar } from './CreatorPromoBar';
 import { Window, Modal, Meter, LCD, Artwork } from './Pixel';
 
 function shareablePng(src:string, name:string) {
@@ -59,11 +59,22 @@ export function ResultView({card, result, restart}:Props) {
   }
 
   async function share() {
-    if (!file?.png) return;
+    if (!file) return;
+    setNote('');
+    if (!file.png) {
+      // Keep a single action on browsers without native file sharing.
+      const saveLink=document.createElement('a');
+      saveLink.href=file.src;
+      saveLink.download=file.name;
+      saveLink.click();
+      return;
+    }
     try {
       await navigator.share({files:[file.png]});
     } catch (err) {
-      if (!(err instanceof Error && err.name==='AbortError')) setNote('이 브라우저에서는 이미지를 길게 눌러 저장해 주세요.');
+      if (!(err instanceof Error && err.name==='AbortError')) {
+        setNote('이미지를 공유할 수 없어요. 다시 시도해 주세요.');
+      }
     }
   }
 
@@ -87,7 +98,7 @@ export function ResultView({card, result, restart}:Props) {
         <h3>잘 맞는 포켓몬</h3>
         <ul>{compatible.map(p=><li key={p.id} style={{borderColor:cardBorder(p.id)}}
           aria-label={p.koName+' '+({male:'남성',female:'여성',shared:'공통'}[audienceById[p.id]])}>
-          <Artwork species={p} size={56}/><span>{p.koName}</span>
+          <Artwork species={p} thumbnail/><span>{p.koName}</span>
         </li>)}</ul>
       </div>
       {result ? <div>
@@ -108,15 +119,9 @@ export function ResultView({card, result, restart}:Props) {
     </Modal>}
     {file && <Modal title={file.name} close={()=>{setFile(null);setNote('')}}>
       <img className="export-image" src={file.src} alt="결과 카드"/>
-      <small>이미지를 길게 눌러 저장<span className="desktop-tip"> · PC는 우클릭</span></small>
       {note && <small role="status">{note}</small>}
       {file.missing && <small>불러오지 못한 그림은 도감 번호로 표시했어요.</small>}
-      <div className="pk-row">
-        <a className="raised open-instagram" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">
-          <Instagram/>인스타 열기<Arrow/>
-        </a>
-        {file.png && <button onClick={share}>이미지 공유</button>}
-      </div>
+      <button className="pk-action share-image" onClick={share}>이미지 공유</button>
     </Modal>}
   </div>;
 }

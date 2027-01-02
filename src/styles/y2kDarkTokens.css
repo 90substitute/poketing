@@ -93,7 +93,7 @@
   color:var(--pk-hi);
 }
 .pk-lcd span { line-height:88px }
-.pk-lcd img { max-width:78%; object-fit:contain }
+.pk-lcd .pk-art-slot { max-width:66%; flex:none }
 
 .pk-name > :last-child { text-align:right }
 .pk-os h2 { font-size:20px; font-weight:bold }
@@ -137,7 +137,8 @@
 .pk-os .pk-row input{min-width:0}
 .pk-os dialog h2{font-size:18px}
 
-.pk-artwork { object-fit:contain; flex-shrink:0 }
+.pk-art-slot { position:relative; aspect-ratio:1 }
+.pk-art-slot img { position:absolute; display:block; max-width:none; object-fit:contain }
 
 .pk-os .height-field {
   display:grid;
@@ -183,11 +184,10 @@
 }
 .pk-os a.creator {
   display:flex;align-items:center;justify-content:center;
-  width:96px;height:44px;padding:0;border:0;background:none;text-decoration:none;
+  width:52px;height:44px;padding:0;border:0;background:none;text-decoration:none;
 }
-.creator img {display:block;width:92px;height:auto;transform:rotate(-4deg);filter:drop-shadow(0 3px 0 #090810)}
-.creator:hover img {transform:translateY(-1px) rotate(-4deg)}
-.creator:active img {transform:translate(1px,2px) rotate(-4deg);filter:none}
+.creator img {display:block;width:46px;height:auto}
+.creator:active img {transform:translate(1px,1px)}
 .pk-os .landing { text-align:center }
 .pk-os .landing p { margin:0; font-size:14px; line-height:1.6 }
 .pk-os .start { display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px }
@@ -237,7 +237,7 @@
 .companions h3 {display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:13px;margin-bottom:8px}
 .companions ul {list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .companions li {text-align:center;min-width:0;border:2px solid;background:var(--pk-desk)}
-.companions img {display:block;background:var(--pk-lcd) var(--pk-grid);width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.companions .pk-art-slot {overflow:hidden;background:var(--pk-lcd) var(--pk-grid)}
 .companions li span {display:block;font-size:11px;line-height:16px;padding:2px 0;letter-spacing:-.4px;word-break:keep-all}
 .commands {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .pk-os .commands button {width:100%;min-width:0;font-size:13px;padding:6px 2px;min-height:42px}
@@ -251,6 +251,4 @@
  .companions li span {font-size:10px}
 }
 
-.pk-os a.raised.open-instagram {background:var(--pk-heart);color:var(--pk-desk);border-top-color:#ffa6bd;border-left-color:#ffa6bd}
-.pk-os a.raised.open-instagram:active {border-color:var(--pk-lo) #ffa6bd #ffa6bd var(--pk-lo)}
-@media (pointer:coarse) { .desktop-tip {display:none} }
+.pk-os button.share-image {min-height:44px}
