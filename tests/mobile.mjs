@@ -159,6 +159,7 @@ try{
  await follow('.promo');
  assert.equal(await page.locator('.promo img').count(),0);
  assert.equal(await page.locator('.promo > span').first().innerText(),'재밌으셨다면 제작자 인스타 팔로우 부탁드립니다.');
+ assert.equal(await page.locator('.companions h3 small').innerText(),'이성 3 · 동성 2');
  const party=await page.locator('.companions span').allTextContents();
  assert.equal(new Set(party).size,5);
  const tag=await page.locator('.dex-entry').innerText();
@@ -168,6 +169,10 @@ try{
  assert(await page.locator('.promo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
  for(const [mode,name,height] of [['story','스토리 저장 (9:16)',1920],['feed','피드 저장 (4:5)',1350]]){
    await page.evaluate(()=>{window.cards=[];window.printed=[]});
+   if(mode==='feed')await page.evaluate(()=>{
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='image/png'});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.shared=files[0].name}});
+   });
    await click(name);
    const png=page.locator('dialog img');
    await png.evaluate(img=>img.decode());
@@ -175,6 +180,7 @@ try{
    const {cards,printed}=await page.evaluate(()=>({cards:window.cards,printed:window.printed}));
    assert.equal(cards.length,6);
    assert(cards.every(([w,s,q])=>w>=384 && s && q==='high'));
+   assert(printed.includes('이성 3 · 동성 2'));
    assert(printed.includes('MADE BY @daeta._.m'));
    for(const p of party)assert(printed.includes(p));
    assert(printed.join('').replaceAll(' ','').includes(tag.replaceAll(' ','')));
@@ -184,6 +190,16 @@ try{
      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
      return [0,1700].every(y=>ctx.getImageData(0,y,1080,220).data.every((v,i)=>i%4===3||v<=66));
    }));
+   const ig=page.locator('dialog .open-instagram');
+   assert.equal(await ig.getAttribute('href'),'https://www.instagram.com/');
+   assert.equal(await ig.getAttribute('rel'),'noopener noreferrer');
+   assert.equal(await ig.getAttribute('target'),'_blank');
+   assert.equal(await page.locator('dialog [download]').count(),0);
+   assert(await page.locator('dialog').getByText('이미지를 길게 눌러 저장').isVisible());
+   if(mode==='feed'){
+     await click('이미지 공유');
+     assert.match(await page.evaluate(()=>window.shared),/_feed\.png$/);
+   }
    await check(mode);
    await page.locator('dialog header button').click();
  }
@@ -209,7 +225,8 @@ try{
  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
  await click('링크 복사');
  const link=await page.evaluate(()=>navigator.clipboard.readText());
- assert.match(link,/#\/\?share=\d+&sync=\d+&bucket=h[0-2]_s[0-4]$/);
+ assert.match(link,/#\/\?share=\d+&sync=\d+&bucket=h[0-2]_s[0-4]&party=\d+(\.\d+){4}$/);
+ console.log('PREVIEW_LINK',link);
  await page.goto(link);
  await page.reload();
  await button('나도 해보기').waitFor();

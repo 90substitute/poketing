@@ -1,8 +1,10 @@
+import { audienceById, eligible } from '../data/audience';
 import {
   getBucketSpecies,
   ROSTER,
 } from '../data/roster';
 import type {
+  Gender,
   PokemonSpecies,
   EyeType,
   FaceImpressionSummary,
@@ -227,8 +229,7 @@ function pickReasonAxes(
   };
 }
 
-// Only public share fields may affect this list. Preserve the three original
-// pairings and round out the set with two different silhouettes.
+// Preserve the original pairings for previously shared cards and the open pool.
 const clusters: Record<SubCluster, SubCluster[]> = {
   cute: ['warm','sharp','chic','warm','sharp'],
   chic: ['warm','cute','sharp','cute','warm'],
@@ -243,13 +244,20 @@ const silhouettes: Record<SilhouetteType, SilhouetteType[]> = {
   3: [0,1,2,4,3], 4: [1,0,2,3,4],
 };
 
-export function selectCompatiblePokemon(species: PokemonSpecies, bucket: PhysiqueBucketKey) {
+export function selectCompatiblePokemon(species: PokemonSpecies, bucket: PhysiqueBucketKey, gender: Gender = 'other') {
   const height = Number(bucket[1]) as HeightTier;
   const shape = Number(bucket[4]) as SilhouetteType;
   const used = new Set([species.id]);
   return clusters[species.subCluster].map((cluster, i) => {
     const target: PhysiqueBucketKey = `h${heights[height][i]}_s${silhouettes[shape][i]}`;
-    const available = getBucketSpecies(target).filter(p => !used.has(p.id));
+    const opposite = gender === 'male' ? 'female' : 'male';
+    const group = i < 3 ? opposite : gender;
+    const accepts = (p: PokemonSpecies) => !used.has(p.id) &&
+      (gender === 'other' || audienceById[p.id] === group);
+    const local = getBucketSpecies(target).filter(accepts);
+    // Never break the 3+2 split or repeat a species when a target bucket runs short.
+    const available = local.length ? local : Object.values(ROSTER.species).filter(accepts);
+    if (!available.length) throw new Error('상성 후보가 부족합니다.');
     const matches = available.filter(p => p.subCluster === cluster);
     const pool = matches.length ? matches : available;
     const chosen = pool[(species.id * (i+7) + height*3) % pool.length];
@@ -328,8 +336,9 @@ export function matchPokemonInBucket(params: {
   const z = standardizeFeatures(rawFeatures, overrideCalibrationAxes);
   const scored = scoreBucketForZ(physique.bucketKey, z);
 
-  const topMatch = scored[0];
-  const compatiblePokemon = selectCompatiblePokemon(topMatch.species, physique.bucketKey);
+  const topMatch = scored.find(item => eligible(item.species.id, physique.gender));
+  if (!topMatch) throw new Error('이 체격에 맞는 후보가 없습니다.');
+  const compatiblePokemon = selectCompatiblePokemon(topMatch.species, physique.bucketKey, physique.gender);
   const radarAxes = buildRadarAxes(z);
   const impressionSummary = classifyFaceImpression(z);
   const { topReasonAxes } = pickReasonAxes(z, topMatch);

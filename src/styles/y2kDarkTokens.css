@@ -230,7 +230,8 @@
  border:2px solid;border-color:var(--pk-in);
  font-size:13px;line-height:20px;
 }
-.companions h3 {font-weight:bold;font-size:13px;margin-bottom:8px}
+.companions h3 small {font-weight:normal;color:var(--pk-led)}
+.companions h3 {display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:13px;margin-bottom:8px}
 .companions ul {list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .companions li {text-align:center;min-width:0}
 .companions img {background:var(--pk-lcd) var(--pk-grid);border:2px solid;border-color:var(--pk-in);width:100%;aspect-ratio:1;object-fit:contain}
@@ -247,3 +248,7 @@
  .pk-os .axes {gap:4px}
  .companions li span {font-size:10px}
 }
+
+.pk-os a.raised.open-instagram {background:var(--pk-heart);color:var(--pk-desk);border-top-color:#ffa6bd;border-left-color:#ffa6bd}
+.pk-os a.raised.open-instagram:active {border-color:var(--pk-lo) #ffa6bd #ffa6bd var(--pk-lo)}
+@media (pointer:coarse) { .desktop-tip {display:none} }
