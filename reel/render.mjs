@@ -218,11 +218,11 @@ function screen(t){
       const x=319,yy=y+60
       box(x,yy,137*p,6,pink);box(x,yy+198,137*p,6,pink)
       box(x,yy,6,198*p,pink);box(x+131,yy,6,198*p,pink)
-      if(v>1.72)heart(387,yy-10,6+round(Math.sin(t*tau*2)),pink)
-      cursor(634-207*p,1420-110*p,v>1.68&&v<1.85)
+      if(v>1.72)heart(457,yy-26,5+round(Math.sin(t*tau*2)),pink)
+      if(v<1.86)cursor(634-207*p,1420-110*p,v>1.68&&v<1.85)
     }
   }
-  if(v>1.88)line('…너잖아 ㅋㅋ',mx,1412,59,pink)
+  if(v>1.88)line('…너잖아 ㅋㅋ',mx,1400,59,pink)
  }else{
   title('내 상성에 너도 있나?','포켓팅 해 볼래?')
   pair(t,true)

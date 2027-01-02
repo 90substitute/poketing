@@ -50,6 +50,10 @@ jobs:
           echo "VIDEO $video"
           sha=$(base64 -w0 frames.png | jq -Rs '{content:.,encoding:"base64"}' | gh api -X POST /repos/90substitute/poketing/git/blobs --input - --jq .sha)
           echo "SHEET $sha"
+          screenshot=$(base64 -w0 evidence/result.png | jq -Rs '{content:.,encoding:"base64"}' | gh api -X POST /repos/90substitute/poketing/git/blobs --input - --jq .sha)
+          echo "CAPTURE $screenshot"
+          curl --silent --location --output /dev/null -w "PUBLIC %{http_code}\\n" https://raw.githubusercontent.com/90substitute/poketing/main/README.md
+          npm ls --depth=0 | head -14
       - uses: actions/upload-artifact@v6
         with:
           name: Poketing-Reel
