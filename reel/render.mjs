@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 for(const [alias,s] of [['pix',''],['bold','-Bold']])assert(GlobalFonts.registerFromPath('node_modules/galmuri/dist/Galmuri11'+s+'.ttf',alias))
 const result=await loadImage('evidence/result.png')
+const mark=await loadImage('../public/creator-wordmark.png')
 const W=1080,H=1920,fps=60,F=960,canvas=createCanvas(W,H),c=canvas.getContext('2d')
 const ink='#F1EFF7',dim='#b2aaca',dark='#121118',panel='#1D1B26',key='#332f47',hi='#696184',lo='#080712',vio='#4C3F91',pink='#FF5C8A',mint='#7CE0B8',lav='#b6a1ff'
 const pin=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),round=Math.round,tau=2*Math.PI
@@ -113,7 +114,7 @@ function background(t){
  const a=(t+1.2)%4
  if(a<1)for(let j=0;j<14;j++)box(1024-round(a*860)+j*10,60+round(a*156)-j*4,9,4,j<3?lav:hi)
  heart(167,281,4,pink);line('POKETING',208,281,36,ink,true,280,'left')
- line('@daeta._.m',896,281,30,dim,false,275,'right')
+ place(816,276,1,()=>{c.rotate(-.065);c.drawImage(mark,-78,-31,156,62)})
  box(140,328,760,4,'#40394f')
 }
 function title(s1,s2,shift=0){
@@ -195,8 +196,8 @@ function screen(t){
   c.drawImage(result,12,73,366,562,198,y,644,989)
   if(t>7.66){
    const v=ramp(t,7.66,8.42),xx=212+616*ease(v)
-   box(212,y+778,xx-212,5,pink);box(212,y+984,xx-212,5,pink)
-   if(v===1){box(212,y+778,5,206,pink);box(823,y+778,5,206,pink)}
+   box(212,y+778,xx-212,5,mint);box(212,y+984,xx-212,5,mint)
+   if(v===1){box(212,y+778,5,206,mint);box(823,y+778,5,206,mint)}
    cursor(xx-42,y+967,t>9.24)
   }
  }else if(t<13.05){
@@ -216,8 +217,8 @@ function screen(t){
     if(v>1.35){
       const p=ease(ramp(v,1.35,1.7))
       const x=319,yy=y+60
-      box(x,yy,137*p,6,pink);box(x,yy+198,137*p,6,pink)
-      box(x,yy,6,198*p,pink);box(x+131,yy,6,198*p,pink)
+      box(x,yy,137*p,6,mint);box(x,yy+198,137*p,6,mint)
+      box(x,yy,6,198*p,mint);box(x+131,yy,6,198*p,mint)
       if(v>1.72)heart(457,yy-26,5+round(Math.sin(t*tau*2)),pink)
       if(v<1.86)cursor(634-207*p,1420-110*p,v>1.68&&v<1.85)
     }
@@ -227,7 +228,8 @@ function screen(t){
   title('내 상성에 너도 있나?','포켓팅 해 볼래?')
   pair(t,true)
   line('친구한테 보내고 같이 해 봐',mx,1270,48,ink)
-  line('90substitute.github.io/poketing/',mx,1364,34,mint,false,756)
+  line('90substitute.github.io/poketing/',mx,1352,36,mint,false,756)
+  line('@daeta._.m',mx,1426,32,dim,false,338)
  }
  // A segmented OS shutter links each scene and closes back into frame zero.
  for(const cut of [2.45,5.7,6.65,9.45,13.05,15.84]){
