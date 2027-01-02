@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 5a2b82ac6995b33be3714f82cdbe8cdfcefc717c
+          ref: adde46698a4cf32f46a83b3e4c0de670d53b61f2
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -26,7 +26,24 @@ jobs:
           python -m pip install pillow
           python -c "from PIL import Image; Image.open('/tmp/astro.png').convert('RGB').crop((145,32,305,192)).resize((640,640)).save('/tmp/face.jpg',quality=96)"
           curl -fsSL "$PREVIEW_URL" | grep -E 'og:title|assets/index-'
-          sed 's/await page.goto(link);/console.log("PUBLIC_PREVIEW",link);await page.goto(link);/' tests/mobile.mjs | node --input-type=module
+          node tests/mobile.mjs
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          import assert from 'node:assert/strict'
+          const br=await chromium.launch({channel:'chrome'})
+          for (const w of [320,390,1280]) {
+            const p=await br.newPage({viewport:{width:w,height:875}})
+            const u=process.env.PREVIEW_URL+'#/?share=6&sync=88&bucket=h2_s1&party=757.229.376.908.37'
+            await p.goto(u)
+            await p.locator('.companions').waitFor()
+            assert.equal(await p.locator('.companions li').count(),5)
+            assert.equal(await p.locator('.companions h3 small').innerText(),'이성 3 · 동성 2')
+            assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+            console.log('PASS published link', w, await p.locator('.companions li').allInnerTexts())
+            await p.close()
+          }
+          await br.close()
+          JS
       - uses: actions/upload-artifact@v6
         if: always()
         with:
