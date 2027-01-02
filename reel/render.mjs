@@ -12,7 +12,7 @@ for(const k of Object.keys(data))if(k!=='report')grabs[k]=await loadImage('evide
 assert(grabs.card.width>=1098)
 assert(grabs.brand.width>=1098)
 
-const W=1080,H=1920,fps=60,F=1050,framesPerBeat=F/48,canvas=createCanvas(W,H),c=canvas.getContext('2d')
+const W=1080,H=1920,fps=60,F=1134,framesPerBeat=F/48,canvas=createCanvas(W,H),c=canvas.getContext('2d')
 const ink='#F1EFF7',dim='#b2aaca',dark='#121118',panel='#1D1B26',key='#332f47',hi='#696184',lo='#080712',vio='#4C3F91',pink='#FF5C8A',mint='#7CE0B8',lav='#b6a1ff'
 const pin=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),round=Math.round,tau=2*Math.PI
 const ease=x=>1-Math.pow(1-pin(x),4)
@@ -264,7 +264,7 @@ function screen(b){
   }
  }
 }
-const frames=[0,51,155,219,277,336,401,449,511,590,653,710,779,810,890,996]
+const frames=[0,55,168,236,299,363,433,485,552,637,705,767,842,875,961,1076]
 const sheet=createCanvas(4*270,4*480),grid=sheet.getContext('2d')
 const render=process.argv.includes('--encode')
 let first
