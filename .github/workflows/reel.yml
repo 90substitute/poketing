@@ -1,0 +1,36 @@
+name: Live Poketing screen edit
+on:
+  push:
+    branches: [media/poketing-reel]
+    paths: ['.github/workflows/reel.yml','reel/**/*.mjs','reel/*.mjs']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install renderer
+        working-directory: reel
+        run: |
+          npm install --prefix . --no-save --ignore-scripts @napi-rs/canvas@1.2.1 galmuri@2.40.3 @ffmpeg-installer/linux-x64@4.1.0 @ffprobe-installer/linux-x64@5.2.0 playwright
+          chmod +x node_modules/@ffmpeg-installer/linux-x64/ffmpeg node_modules/@ffprobe-installer/linux-x64/ffprobe
+      - name: Capture production at 390px and 3x
+        working-directory: reel
+        run: |
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png -o /tmp/astro.png
+          python -m pip install pillow
+          python -c "from PIL import Image; Image.open('/tmp/astro.png').convert('RGB').crop((145,32,305,192)).resize((640,640)).save('/tmp/face.jpg',quality=96)"
+          node avatar.mjs
+          node capture.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: live-ui
+          path: reel/evidence
