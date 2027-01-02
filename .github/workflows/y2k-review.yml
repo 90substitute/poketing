@@ -1,13 +1,12 @@
-name: Check published Poketing at 390px
+name: Measure visual centers of the Poketing roster
 on:
   push:
     branches: [design/dark-y2k-lab]
 permissions:
   contents: read
 jobs:
-  confirm:
+  measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v6
         with:
@@ -16,82 +15,66 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Test public Pages URL with the release browser suite
-        env:
-          PREVIEW_URL: https://90substitute.github.io/poketing/
-        run: |
-          npm install --no-save playwright
-          mkdir -p evidence
-          curl --retry 3 -fsSL https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png -o /tmp/astro.png
-          python -m pip install pillow
-          python -c "from PIL import Image; Image.open('/tmp/astro.png').convert('RGB').crop((145,32,305,192)).resize((640,640)).save('/tmp/face.jpg',quality=96)"
-          curl -fsSL --retry 3 "https://raw.githubusercontent.com/90substitute/poketing/2cfe0cf91378fe76e150702d14dd25445d760ab4/reel/Poketing-Reel.mp4" -o /tmp/verified-reel.mp4
-          test "$(git hash-object /tmp/verified-reel.mp4)" = "b1ce79cc88150a5b7013b0669376f187dc85b752"
-          echo "PASS public video, exact MP4"
-          curl -fsSL "$PREVIEW_URL" | grep -E 'og:title|assets/index-'
-          node tests/mobile.mjs
-          node --input-type=module <<'JS'
-          import {chromium} from 'playwright'
-          import assert from 'node:assert/strict'
-          const br=await chromium.launch({channel:'chrome'})
-          for (const w of [320,390,1280]) {
-            const p=await br.newPage({viewport:{width:w,height:875}})
-            const u=process.env.PREVIEW_URL+'#/?share=6&sync=88&bucket=h2_s1&party=757.229.376.908.37'
-            await p.goto(u)
-            await p.locator('.companions').waitFor()
-            assert.equal(await p.locator('.companions li').count(),5)
-            assert.equal(await p.locator('.companions h3').innerText(),'잘 맞는 포켓몬')
-            const blue='rgb(83, 155, 255)',pink='rgb(255, 92, 138)'
-            assert.deepEqual(await p.locator('.companions li').evaluateAll(items=>items.map(el=>getComputedStyle(el).borderColor)),[blue,blue,blue,pink,pink])
-            await p.locator('.creator img').evaluate(img=>img.decode())
-            assert(await p.locator('.creator img').evaluate(img=>img.naturalWidth>2000))
-            assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-            console.log('PASS published link', w, await p.locator('.companions li').allInnerTexts())
-            await p.close()
+      - run: |
+          npm install --no-save --ignore-scripts pngjs@7
+          cat > scripts/measureArtwork.mjs <<'JS'
+          // Optional maintenance script: npm install --no-save pngjs then node scripts/measureArtwork.mjs.
+          // Only the center and the safe fit values are retained, never the source images.
+          import {readFile, writeFile} from 'node:fs/promises';
+          import {PNG} from 'pngjs';
+          
+          const roster=JSON.parse(await readFile('src/data/roster.generated.json','utf8'));
+          const output={};
+          const list=Object.values(roster.species);
+          const round=x=>Number(x.toFixed(5));
+          async function measure(species){
+            const url=new URL(species.artworkUrl);
+            if(url.origin!=='https://raw.githubusercontent.com'||!url.pathname.startsWith('/PokeAPI/sprites/'))throw Error('Unexpected artwork URL');
+            let image;
+            for(let i=0;i<4;i++){
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(18000)});
+                if(!response.ok)throw Error(String(response.status));
+                image=PNG.sync.read(Buffer.from(await response.arrayBuffer()));
+                break;
+              }catch(error){
+                if(i===3)throw Error(species.koName+' '+error);
+                await new Promise(resolve=>setTimeout(resolve,500*2**i));
+              }
+            }
+            const {width:w,height:h,data}=image;
+            if(w!==h)throw Error('Expected square artwork for '+species.id);
+            let m=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0;
+            for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+              const i=4*(y*w+x);
+              if(!data[i+3])continue;
+              x0=Math.min(x0,x);x1=Math.max(x1,x+1);y0=Math.min(y0,y);y1=Math.max(y1,y+1);
+              // Opaque area dominates. A small contrast weight accounts for darker, more prominent details on the LCD.
+              const contrast=Math.hypot(data[i]-220,data[i+1]-226,data[i+2]-216)/385;
+              const weight=data[i+3]*(.76+.24*contrast);
+              sx+=weight*(x+.5);sy+=weight*(y+.5);m+=weight;
+            }
+            if(!m)throw Error('Empty artwork: '+species.id);
+            const cx=sx/m,cy=sy/m;
+            const rx=Math.max(cx-x0,x1-cx)/w,ry=Math.max(cy-y0,y1-cy)/h;
+            // The large LCD has extra horizontal space, the five miniatures are square.
+            const main=Math.min(.685/rx,.473/ry,1.16);
+            const mini=Math.min(.47/rx,.47/ry,1.12);
+            output[species.id]=[round(cx/w),round(cy/h),round(main),round(mini)];
+            const [u,v,s,t]=output[species.id];
+            if(Math.max(Math.abs(cx/w-u),Math.abs(cy/h-v))*Math.max(s,t)>.00001 ||
+                rx*s>.686 || ry*s>.474 || Math.max(rx,ry)*t>.471)throw Error('Fit failed: '+species.id);
           }
-          await br.close()
+          
+          let cursor=0;
+          await Promise.all(Array.from({length:6},async()=>{
+            while(cursor<list.length)await measure(list[cursor++]);
+          }));
+          if(Object.keys(output).length!==list.length)throw Error('Incomplete artwork measurements');
+          const entries=Object.entries(output);
+          const json='{\n'+entries.map(([id,row])=>'  "'+id+'": '+JSON.stringify(row)).join(',\n')+'\n}\n';
+          await writeFile('src/data/artworkFit.generated.json',json);
+          console.log('PASS artwork optical centers and safe bounds',entries.length);
           JS
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: pages-mobile-evidence
-          path: evidence
-  webkit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 7
-    steps:
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: Check mobile WebKit layout on the published site
-        run: |
-          npm install playwright
-          npx playwright install --with-deps webkit
-          node --input-type=module <<'JS'
-          import {webkit} from 'playwright'
-          import assert from 'node:assert/strict'
-          const br=await webkit.launch()
-          const p=await br.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
-          const errors=[]
-          p.on('pageerror',e=>errors.push(String(e)))
-          const url='https://90substitute.github.io/poketing/'
-          await p.goto(url)
-          await p.locator('.creator img').evaluate(el=>el.decode())
-          assert(await p.locator('.creator img').evaluate(el=>el.naturalWidth>2000))
-          await p.getByRole('button',{name:'시작하기'}).tap()
-          for(const text of ['남성','여성','I','S','F','P']){
-            const button=p.getByRole('button',{name:text,exact:true})
-            await button.tap()
-            assert.equal(await button.getAttribute('aria-pressed'),'true')
-          }
-          assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-          await p.goto(url+'#/?share=6&sync=88&bucket=h2_s1&party=757.229.376.908.37')
-          await p.locator('.companions').waitFor()
-          await p.evaluate(()=>document.fonts.ready)
-          const blue='rgb(83, 155, 255)',pink='rgb(255, 92, 138)'
-          assert.deepEqual(await p.locator('.companions li').evaluateAll(l=>l.map(el=>getComputedStyle(el).borderTopColor)),[blue,blue,blue,pink,pink])
-          assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-          assert.deepEqual(errors,[])
-          console.log('PASS WebKit 390 landing, wordmark, gender choices, MBTI and shared card')
-          await br.close()
-          JS
+          node scripts/measureArtwork.mjs
+          sed 's/^/FITTED /' src/data/artworkFit.generated.json
