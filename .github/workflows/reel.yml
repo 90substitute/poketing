@@ -30,3 +30,11 @@ jobs:
           node -e "const {createCanvas}=require('@napi-rs/canvas');console.log(createCanvas(10,10).width)"
           chmod +x node_modules/@ffmpeg-installer/linux-x64/ffmpeg
           node_modules/@ffmpeg-installer/linux-x64/ffmpeg -version | head -1
+      - name: Review 12 frames
+        working-directory: reel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node render.mjs
+          sha=$(base64 -w0 frames.png | jq -Rs '{content:.,encoding:"base64"}' | gh api -X POST /repos/90substitute/poketing/git/blobs --input - --jq .sha)
+          echo "SHEET $sha"
