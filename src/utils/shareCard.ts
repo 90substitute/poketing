@@ -1,4 +1,4 @@
-import { splitLabel } from '../data/audience';
+import { cardBorder } from '../data/audience';
 import { CREATOR } from '../config/creator';
 import type { MatchAnalysisResult, PokemonSpecies } from '../types/poketing';
 
@@ -114,12 +114,13 @@ export async function resultPng(result: MatchAnalysisResult, format: CardFormat)
     text(line.slice(cut).trim(),25,317,11,ink,310);
   }
   text('잘 맞는 포켓몬',16,341,11,ink,220,'left',true);
-  if (result.physique.gender !== 'other') text(splitLabel,344,341,10,mint,112,'right');
   result.compatiblePokemon.forEach((p,i)=>{
     const x=16+i*66;
-    bevel(x,348,62,49,'#DCE2D8');
-    art(i+1,x+10,351,42);
-    text(p.koName,x+31,411,10,ink,62,'center');
+    rect(x,348,62,68,cardBorder(p.id));
+    rect(x+2,350,58,46,'#DCE2D8');
+    rect(x+2,396,58,18,face);
+    art(i+1,x+10,352,42);
+    text(p.koName,x+31,409,10,ink,56,'center');
   });
   rect(16,419,328,1,hi);
   text('POKETING',16,436,10,muted,94);

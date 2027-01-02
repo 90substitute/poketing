@@ -1,3 +1,4 @@
+import { groupColors } from '../data/audience';
 import { HeightField } from './HeightField';
 import { validHeight } from '../utils/height';
 import {Window,Meter} from './Pixel';
@@ -39,7 +40,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   const [photos, setPhotos] = useState<UploadedPhotoItem[]>([]);
   const photosRef = useRef<UploadedPhotoItem[]>([]);
 
-  const [gender, setGender] = useState<Gender>('female');
+  const [gender, setGender] = useState<Exclude<Gender,'other'> | null>(null);
   const [height, setHeight] = useState('163');
   const heightCm = Number(height);
   const valid = validHeight(height);
@@ -69,7 +70,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
   }, []);
 
   const physique = useMemo(
-    () => valid ? resolvePhysiqueGate({ gender, heightCm, silhouette }) : null,
+    () => valid && gender ? resolvePhysiqueGate({ gender, heightCm, silhouette }) : null,
     [gender, heightCm, silhouette, valid]
   );
 
@@ -156,8 +157,18 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
  {photos.length<3&&<button className="upload" onClick={()=>fileInputRef.current?.click()}
  onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!isAnalyzing)handleAddFiles(e.dataTransfer.files)}}>
  + 사진 선택　{photos.length}/3</button>}
- <div className="body-input"><select aria-label="성별" value={gender} onChange={e=>setGender(e.target.value as Gender)}>
- <option value="female">여성</option><option value="male">남성</option><option value="other">기타</option></select>
+ <div className="body-input">
+   <div className="gender-pair" role="group" aria-label="성별">
+     {(['female','male'] as const).map(value=>{
+       const selected=gender===value;
+       const accent=groupColors[value];
+       return <button key={value} aria-pressed={selected}
+         style={selected ? {background:accent,color:'var(--pk-desk)'} : {color:accent}}
+         onClick={()=>setGender(value)}>
+         {value==='female'?'여성':'남성'}
+       </button>;
+     })}
+   </div>
  <HeightField value={height} onChange={setHeight}/></div>
  <div className="pk-row pk-shapes">{SILHOUETTE_OPTIONS.map(i=><button key={i} title={SILHOUETTE_META[i].label} aria-pressed={i===silhouette} onClick={()=>setSilhouette(i)}>
  <svg viewBox="0 0 16 16" width="24" height="24" shapeRendering="crispEdges" fill="currentColor">
@@ -174,7 +185,7 @@ export function AnalyzeView({ onBack, onComplete }: AnalyzeViewProps) {
  {errorMessage && <small role="alert">{errorMessage}</small>}
  {isAnalyzing ? <div className="progress" role="progressbar" aria-label="분석 중" aria-valuenow={Math.round(progress)}>
     ANALYZING... <Meter value={progress}/>
- </div> : <button className="pk-action" disabled={!valid||!complete||!photos.length} onClick={handleRunAnalysis}>분석하기</button>}
+ </div> : <button className="pk-action" disabled={!physique||!complete||!photos.length} onClick={handleRunAnalysis}>분석하기</button>}
  </fieldset>
  {queue.length>0&&<FaceCropModal key={queue.length} file={queue[0]} close={()=>{setEdit('');setQueue(queue.slice(1))}}
  apply={file=>{

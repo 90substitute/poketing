@@ -121,9 +121,8 @@
 .pk-os h1{text-align:center;font:bold 32px Galmuri11;letter-spacing:4px;padding:12px;background:var(--pk-title)}
 .pk-os fieldset,.pk-os form{display:grid;gap:16px;min-width:0}
 .pk-os section{grid-template-columns:minmax(0,1fr)}
-.pk-os .pk-window input:not([type=range],[type=file],[type=checkbox],[type=number]),.pk-os select{
+.pk-os .pk-window input:not([type=range],[type=file],[type=checkbox],[type=number]){
  width:100%;padding:10px;background:var(--pk-desk);border:2px solid;border-color:var(--pk-in)}
-.pk-os .pk-row select{width:auto}
 .pk-os input[type=range]{width:100%;min-width:0;accent-color:var(--pk-heart);height:36px}
 .pk-os button.upload{min-height:80px;background:var(--pk-desk);border-color:var(--pk-in)}
 .pk-os .pk-row+.pk-row{margin-top:8px}
@@ -182,8 +181,13 @@
   border-color:#160f27 #a79ad5 #a79ad5 #160f27;
   box-shadow:1px 1px 0 #0b0911;
 }
-.pk-os a.creator {width:44px;height:44px;padding:6px;background:var(--pk-key)}
-.creator img {width:28px;height:28px;object-fit:contain;border-radius:0}
+.pk-os a.creator {
+  display:flex;align-items:center;justify-content:center;
+  width:96px;height:44px;padding:0;border:0;background:none;text-decoration:none;
+}
+.creator img {display:block;width:92px;height:auto;transform:rotate(-4deg);filter:drop-shadow(0 3px 0 #090810)}
+.creator:hover img {transform:translateY(-1px) rotate(-4deg)}
+.creator:active img {transform:translate(1px,2px) rotate(-4deg);filter:none}
 .pk-os .landing { text-align:center }
 .pk-os .landing p { margin:0; font-size:14px; line-height:1.6 }
 .pk-os .start { display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px }
@@ -202,9 +206,9 @@
 .photos > div {display:flex;align-items:center}
 .pk-os .photos button {padding:4px;min-width:24px}
 .photos img {max-height:56px}
-.body-input {display:grid; grid-template-columns:80px 1fr; gap:12px;align-items:start}
-.pk-os .body-input select {padding:10px 4px}
-.pk-os .body-input .height-field {gap:6px}
+.body-input {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.gender-pair {display:grid;gap:4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pk-os .gender-pair button {font-weight:bold;min-height:44px}
 .line {display:flex;align-items:center;justify-content:space-between;letter-spacing:2px}
 .axes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 .axes>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -230,19 +234,17 @@
  border:2px solid;border-color:var(--pk-in);
  font-size:13px;line-height:20px;
 }
-.companions h3 small {font-weight:normal;color:var(--pk-led)}
 .companions h3 {display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:13px;margin-bottom:8px}
 .companions ul {list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.companions li {text-align:center;min-width:0}
-.companions img {background:var(--pk-lcd) var(--pk-grid);border:2px solid;border-color:var(--pk-in);width:100%;aspect-ratio:1;object-fit:contain}
-.companions li span {display:block;font-size:11px;line-height:16px;margin-top:4px;letter-spacing:-.4px;word-break:keep-all}
-.commands {display:grid;grid-template-columns:1.15fr 1fr;gap:4px}
-.pk-os .commands button {font-size:13px;padding:6px 2px;min-height:42px}
+.companions li {text-align:center;min-width:0;border:2px solid;background:var(--pk-desk)}
+.companions img {display:block;background:var(--pk-lcd) var(--pk-grid);width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.companions li span {display:block;font-size:11px;line-height:16px;padding:2px 0;letter-spacing:-.4px;word-break:keep-all}
+.commands {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.pk-os .commands button {width:100%;min-width:0;font-size:13px;padding:6px 2px;min-height:42px}
 .pk-os .share-hint {font-size:11px;text-align:center;margin-top:8px}
 .export-image {display:block;width:100%;max-height:56dvh;object-fit:contain}
 @media(max-width:355px) {
  .pk-frame {padding-inline:8px}
- .pk-os .body-input {grid-template-columns:1fr}
  .pk-os .commands button {font-size:12px}
  .pk-os .pk-shapes button {padding-inline:1px}
  .pk-os .axes {gap:4px}
