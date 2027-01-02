@@ -23,12 +23,19 @@ const snap=async(name,target='article',buttons={})=>{
   }
   const cdp=await page.context().newCDPSession(page)
   const dpr=await page.evaluate(()=>devicePixelRatio)
-  const {data}=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,clip:{x:a.x,y:a.y,width:a.width,height:a.height,scale:3/dpr}})
+  let factor=3
+  let buf
+  for(let pass=0;pass<3;pass++){
+    const {data}=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,clip:{x:a.x,y:a.y,width:a.width,height:a.height,scale:factor}})
+    buf=Buffer.from(data,'base64')
+    const captured=buf.readUInt32BE(16)
+    if(Math.abs(captured-a.width*3)<=1)break
+    factor*=3*a.width/captured
+  }
   await cdp.detach()
-  const buf=Buffer.from(data,'base64')
   writeFileSync(root+name+'.png',buf)
   console.log('PNG',name,dpr,buf.readUInt32BE(16),buf.readUInt32BE(20))
-  assert.equal(buf.readUInt32BE(16),Math.round(3*a.width))
+  assert(Math.abs(buf.readUInt32BE(16)-3*a.width)<=1)
   ui[name]=anchors
   console.log('UI',name,Math.round(a.width),Math.round(a.height),JSON.stringify(anchors))
 }
