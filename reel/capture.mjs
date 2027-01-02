@@ -6,7 +6,7 @@ const url='https://90substitute.github.io/poketing/'
 const root='evidence/'
 mkdirSync(root,{recursive:true})
 const browser=await chromium.launch({channel:'chrome'})
-const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true})
+let page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true})
 const ui={}
 page.setDefaultTimeout(12500)
 const btn=name=>page.getByRole('button',{name,exact:true})
@@ -52,17 +52,22 @@ try{
  await snap('scan','article')
  // Run the same public release fixture as tests/mobile.mjs in a fresh document.
  // Its portrait is never captured or included in the edit.
+ await page.close()
+ page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+ await page.goto(url)
+ await btn('시작하기').waitFor()
+ await ready()
  const session=await page.context().newCDPSession(page)
  const scale=async deviceScaleFactor=>session.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor,mobile:true})
- await scale(1)
- await page.reload()
  await tap('시작하기')
  await tap('남성')
  await tap('여성')
  for(const k of 'ENTJISFP')await tap(k)
- await el('input[type=file]').setInputFiles(['/tmp/face.jpg','/tmp/face.jpg','/tmp/face.jpg'])
+ const face={name:'fixture.jpg',mimeType:'image/jpeg',buffer:(await import('node:fs')).readFileSync('/tmp/face.jpg')}
+ await el('input[type=file]').setInputFiles([face,face,face])
  for(let i=0;i<3;i++){
   await el('.crop img').evaluate(i=>i.decode())
+  await page.evaluate(()=>document.documentElement.scrollWidth)
   await page.locator('dialog input').press('ArrowRight')
   await page.mouse.move(190,360);await page.mouse.down();await page.mouse.move(192,362);await page.mouse.up()
   await tap('적용')
@@ -71,6 +76,14 @@ try{
  await tap('다시 자르기 1')
  await el('.crop img').evaluate(i=>i.decode())
  await tap('적용')
+ await el('dialog').waitFor({state:'detached'})
+ const h=page.getByLabel('키(cm)',{exact:true})
+ await h.fill('');await h.blur()
+ await h.pressSequentially('1759')
+ await h.fill('1')
+ for(const char of ['.','-','e','가'])await page.keyboard.insertText(char)
+ await h.blur()
+ for(const v of ['120','250']){await h.fill(v);await h.blur()}
  await page.getByLabel('키 조절').press('Home')
  await page.getByLabel('키(cm)',{exact:true}).fill('175')
  await tap('분석하기')
