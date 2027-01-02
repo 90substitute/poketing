@@ -159,6 +159,7 @@ try{
  await follow('.promo');
  assert.equal(await page.locator('.promo img').count(),0);
  assert.equal(await page.locator('.promo > span').first().innerText(),'재밌으셨다면 제작자 인스타 팔로우 부탁드립니다.');
+ assert.equal(await page.locator('.companions h3 small').innerText(),'이성 3 · 동성 2');
  const party=await page.locator('.companions span').allTextContents();
  assert.equal(new Set(party).size,5);
  const tag=await page.locator('.dex-entry').innerText();
@@ -175,6 +176,7 @@ try{
    const {cards,printed}=await page.evaluate(()=>({cards:window.cards,printed:window.printed}));
    assert.equal(cards.length,6);
    assert(cards.every(([w,s,q])=>w>=384 && s && q==='high'));
+   assert(printed.includes('이성 3 · 동성 2'));
    assert(printed.includes('MADE BY @daeta._.m'));
    for(const p of party)assert(printed.includes(p));
    assert(printed.join('').replaceAll(' ','').includes(tag.replaceAll(' ','')));
@@ -209,7 +211,8 @@ try{
  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
  await click('링크 복사');
  const link=await page.evaluate(()=>navigator.clipboard.readText());
- assert.match(link,/#\/\?share=\d+&sync=\d+&bucket=h[0-2]_s[0-4]$/);
+ assert.match(link,/#\/\?share=\d+&sync=\d+&bucket=h[0-2]_s[0-4]&party=\d+(\.\d+){4}$/);
+ console.log('PREVIEW_LINK',link);
  await page.goto(link);
  await page.reload();
  await button('나도 해보기').waitFor();

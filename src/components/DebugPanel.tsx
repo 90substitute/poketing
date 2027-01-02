@@ -1,3 +1,4 @@
+import { audienceById, eligible } from '../data/audience';
 import { auditMbti } from '../engine/coverage';
 
 import { useRef, useState } from 'react';
@@ -238,7 +239,7 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
         <div className="p-4">
           <details className="mb-3 text-xs">
             <summary>MBTI × 15체격 커버리지</summary>
-            <p>각 체격의 원형 64개를 입력했을 때 1위로 나온 서로 다른 종 수입니다. 실제 이용자 분포와 다를 수 있습니다.</p>
+            <p>각 체격의 전체 후보 기준 원형 64개를 입력했을 때 1위로 나온 서로 다른 종 수입니다. 실제 이용자 분포와 다를 수 있습니다.</p>
             <button onClick={()=>setCoverage(auditMbti('spec'))}>원안 계산</button>
             <button onClick={()=>setCoverage(auditMbti('uniform'))}>균등안 계산</button>
             {coverage.map(row=><details key={row.bucket}>
@@ -401,11 +402,13 @@ export function DebugPanel({ analysis }: DebugPanelProps) {
                         {analysis.allRanked64.map((item) => (
                           <tr
                             key={item.species.id}
-                            className={item.rank <= 3 ? 'bg-[#251E26]' : 'bg-[#161922]'}
+                            className={item.species.id === analysis.topMatch.species.id ? 'bg-[#251E26]' : 'bg-[#161922]'}
                           >
                             <td className="px-1.5 py-1.5 text-[#8C95AA]">{item.rank}</td>
                             <td className="px-1.5 py-1.5 font-sans text-[11px] font-semibold text-white">
-                              {item.species.koName}
+                              {item.species.koName} · {audienceById[item.species.id]}
+                              {!eligible(item.species.id,analysis.physique.gender) ? ' (제외)' :
+                                item.species.id === analysis.topMatch.species.id ? ' (선정)' : ''}
                             </td>
                             <td className="px-1.5 py-1.5 text-[#9BA3B5]">
                               {item.species.faceShape}/{item.species.eyeType}

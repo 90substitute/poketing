@@ -1,7 +1,7 @@
 name: Static Poketing review
 on:
   push:
-    branches: [feat/static-poketing]
+    branches: ['feat/**']
   pull_request:
     branches: [main]
 permissions:

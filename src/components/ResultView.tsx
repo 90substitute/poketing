@@ -1,3 +1,4 @@
+import { splitLabel } from '../data/audience';
 import { useState } from 'react';
 import type { MatchAnalysisResult, PokemonSpecies } from '../types/poketing';
 import { resultPng, type CardFormat } from '../utils/shareCard';
@@ -6,7 +7,7 @@ import { CreatorPromoBar } from './CreatorPromoBar';
 import { Window, Modal, Meter, LCD, Artwork } from './Pixel';
 
 interface Props {
-  card: {species:PokemonSpecies; syncRate:number; compatible:PokemonSpecies[]};
+  card: {species:PokemonSpecies; syncRate:number; split:boolean; compatible:PokemonSpecies[]};
   result?: MatchAnalysisResult;
   restart:()=>void;
 }
@@ -75,7 +76,7 @@ export function ResultView({card, result, restart}:Props) {
         <p className="dex-entry">{species.tagline}</p>
       </div>
       <div className="companions">
-        <h3>잘 맞는 포켓몬</h3>
+        <h3>잘 맞는 포켓몬{card.split && <small>{splitLabel}</small>}</h3>
         <ul>{compatible.map(p=><li key={p.id}>
           <Artwork species={p} size={56}/><span>{p.koName}</span>
         </li>)}</ul>
@@ -87,7 +88,7 @@ export function ResultView({card, result, restart}:Props) {
           <button onClick={copy}>링크 복사</button>
           <button onClick={restart}>다시하기</button>
         </div>
-        <small className="share-hint" role="status">{busy?'카드 만드는 중…':note||'링크에는 포켓몬 번호, 일치율, 체격 코드가 포함돼요.'}</small>
+        <small className="share-hint" role="status">{busy?'카드 만드는 중…':note||'링크에 결과·상성·체격 코드가 포함돼요.'}</small>
       </div> : <button className="pk-action" onClick={restart}>나도 해보기</button>}
     </Window>
     <CreatorPromoBar/>
